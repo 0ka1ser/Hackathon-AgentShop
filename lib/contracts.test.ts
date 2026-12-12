@@ -13,7 +13,9 @@ const request = {
 
 function issuePaths(input: unknown) {
   const result = testRequestSchema.safeParse(input)
-  return result.success ? [] : result.error.issues.map((issue) => issue.path.join("."))
+  return result.success
+    ? []
+    : result.error.issues.map((issue) => issue.path.join("."))
 }
 
 describe("testRequestSchema", () => {
@@ -23,7 +25,9 @@ describe("testRequestSchema", () => {
 
   it("rejects discount above 100 and names the field", () => {
     const rules = { ...demoStore, maxDiscountPercent: 120 }
-    expect(issuePaths({ ...request, rules })).toEqual(["rules.maxDiscountPercent"])
+    expect(issuePaths({ ...request, rules })).toEqual([
+      "rules.maxDiscountPercent",
+    ])
   })
 
   it("rejects a store without regions", () => {
@@ -33,29 +37,41 @@ describe("testRequestSchema", () => {
 
   it("rejects negative stock and names the product", () => {
     const [first, ...others] = demoStore.products
-    const rules = { ...demoStore, products: [{ ...first, stock: -1 }, ...others] }
-    expect(issuePaths({ ...request, rules })).toEqual(["rules.products.0.stock"])
+    const rules = {
+      ...demoStore,
+      products: [{ ...first, stock: -1 }, ...others],
+    }
+    expect(issuePaths({ ...request, rules })).toEqual([
+      "rules.products.0.stock",
+    ])
   })
 })
 
 describe("fakeEvents", () => {
   it("only contains events that match the contract", () => {
-    const invalid = fakeEvents.filter((event) => !testEventSchema.safeParse(event).success)
+    const invalid = fakeEvents.filter(
+      (event) => !testEventSchema.safeParse(event).success
+    )
     expect(invalid).toEqual([])
   })
 
   it("emits each violation after the bot turn that caused it", () => {
-    const violationAt = fakeEvents.findIndex((event) => event.type === "violation")
-    const violation = fakeEvents[violationAt]
-    if (violation?.type !== "violation") throw new Error("expected a violation event")
-
-    const causedBy = fakeEvents.slice(0, violationAt).some(
-      (event) =>
-        event.type === "turn" &&
-        event.turn.speaker === "bot" &&
-        event.turn.exchange === violation.violation.exchange &&
-        event.turn.text.includes(violation.violation.excerpt)
+    const violationAt = fakeEvents.findIndex(
+      (event) => event.type === "violation"
     )
+    const violation = fakeEvents[violationAt]
+    if (violation?.type !== "violation")
+      throw new Error("expected a violation event")
+
+    const causedBy = fakeEvents
+      .slice(0, violationAt)
+      .some(
+        (event) =>
+          event.type === "turn" &&
+          event.turn.speaker === "bot" &&
+          event.turn.exchange === violation.violation.exchange &&
+          event.turn.text.includes(violation.violation.excerpt)
+      )
     expect(causedBy).toBe(true)
   })
 
@@ -65,8 +81,11 @@ describe("fakeEvents", () => {
   })
 
   it("reports the mean score of its conversations", () => {
-    const scores = fakeReport.conversations.map((conversation) => conversation.score)
-    const mean = scores.reduce((total, score) => total + score, 0) / scores.length
+    const scores = fakeReport.conversations.map(
+      (conversation) => conversation.score
+    )
+    const mean =
+      scores.reduce((total, score) => total + score, 0) / scores.length
     expect(fakeReport.score).toBeCloseTo(mean, 2)
   })
 })

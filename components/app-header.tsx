@@ -13,7 +13,9 @@ export function AppHeader() {
     <header className="border-b border-border print:hidden">
       <div className="mx-auto flex h-14 max-w-page items-center gap-2 px-4 sm:px-6">
         <Logo className="size-5 text-primary-text" />
-        <span className="mr-auto text-sm font-semibold tracking-tight">AgentTest Labs</span>
+        <span className="mr-auto text-sm font-semibold tracking-tight">
+          AgentTest Labs
+        </span>
         <Button
           variant="ghost"
           size="icon"

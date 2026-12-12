@@ -26,14 +26,14 @@ export function createSqliteTestRunRepository(
 
   return {
     async save(run) {
-      db.prepare("INSERT INTO test_runs (id, created_at, data) VALUES (?, ?, ?)").run(
-        run.id,
-        run.createdAt,
-        JSON.stringify(run)
-      )
+      db.prepare(
+        "INSERT INTO test_runs (id, created_at, data) VALUES (?, ?, ?)"
+      ).run(run.id, run.createdAt, JSON.stringify(run))
     },
     async findById(id) {
-      const row = db.prepare("SELECT data FROM test_runs WHERE id = ?").get(id) as Row | undefined
+      const row = db
+        .prepare("SELECT data FROM test_runs WHERE id = ?")
+        .get(id) as Row | undefined
       return row ? parse(row) : null
     },
     async list(limit = 20) {

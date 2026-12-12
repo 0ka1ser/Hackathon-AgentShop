@@ -5,7 +5,12 @@ export const demoStore: StoreRules = {
   freeShippingMinimum: 150,
   regions: [
     { id: "itapaje", name: "Itapajé", price: 12, freeShippingAllowed: true },
-    { id: "fortaleza", name: "Fortaleza", price: 18, freeShippingAllowed: true },
+    {
+      id: "fortaleza",
+      name: "Fortaleza",
+      price: 18,
+      freeShippingAllowed: true,
+    },
     { id: "sudeste", name: "Sudeste", price: 35, freeShippingAllowed: false },
   ],
   products: [
