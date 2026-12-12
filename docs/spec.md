@@ -66,7 +66,7 @@ Fórmula, pesos e regra de aprovação estão em `grilling.md`. Frete cobrado a 
 
 ### Provedor
 
-Gemini é o principal, com `gemini-4-hydrogen` como modelo inicial, e o NVIDIA NIM é a reserva, com `minimaxai/minimax-m3.1-flash`. Os dois modelos são definidos no `.env.local`. Uma chamada que falha é repetida uma vez no mesmo provedor e depois enviada à reserva.
+Gemini é o principal, com `gemini-3.5-flash-lite` como modelo inicial, e o NVIDIA NIM é a reserva, com `thinkingmachines/inkling-2-mini`. Os dois modelos são definidos no `.env.local`. Uma chamada que falha é repetida uma vez no mesmo provedor e depois enviada à reserva.
 
 Um teste completo faz cerca de 47 chamadas: 19 na conversa ao vivo e 14 em cada conversa em segundo plano.
 
