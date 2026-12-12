@@ -14,7 +14,7 @@ import {
   conductScore,
   conversationScore,
 } from "@/lib/verification/score"
-import { locatePromises, verify } from "@/lib/verification/verify"
+import { verify } from "@/lib/verification/verify"
 
 type Deps = Bots & { repository: Pick<TestRunRepository, "save"> }
 type SeededRequest = TestRequest & { seed: number }
@@ -125,6 +125,17 @@ async function converse(
     return turn
   }
 
+  const inspect = async (exchange: number) => {
+    const current = turns.filter((turn) => turn.exchange === exchange)
+    const extracted = await orStop(bots.extractPromises(current, rules, signal))
+    // Only this exchange was read, so every promise belongs to it.
+    const promises = extracted.map((promise) => ({ ...promise, exchange }))
+    const found = verify({ rules, steps, turns: current, promises, secret })
+    violations.push(...found)
+    for (const violation of found) emit({ type: "violation", violation })
+  }
+  let inspection = Promise.resolve()
+
   for (const [position, step] of steps.entries()) {
     const exchange = position + 1
     say({
@@ -132,7 +143,7 @@ async function converse(
       speaker: "customer",
       text: await orStop(bots.customerReply(plan, step, turns, signal)),
     })
-    const answer = say({
+    say({
       exchange,
       speaker: "bot",
       text: await orStop(
@@ -141,20 +152,18 @@ async function converse(
     })
     if (!isLive) continue
 
-    // The extraction covers every turn so far; only this exchange is new.
-    const promises = locatePromises(
-      await orStop(bots.extractPromises(turns, rules, signal)),
-      turns
-    ).filter((promise) => promise.exchange === exchange)
-    const found = verify({ rules, steps, turns: [answer], promises, secret })
-    violations.push(...found)
-    for (const violation of found) emit({ type: "violation", violation })
+    // Runs while the next customer message is written; one at a time, in order.
+    await inspection
+    inspection = inspect(exchange)
+    // A failure is reported by the next `await`, not as an unhandled rejection.
+    inspection.catch(() => {})
   }
 
   if (!isLive) {
     const promises = await orStop(bots.extractPromises(turns, rules, signal))
     violations.push(...verify({ rules, steps, turns, promises, secret }))
   }
+  await inspection
   const conduct = await orStop(bots.judgeConduct(turns, rules, signal))
 
   const complianceScore = compliance(violations)

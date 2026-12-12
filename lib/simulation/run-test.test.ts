@@ -194,6 +194,51 @@ describe("event stream", () => {
   })
 })
 
+describe("live speed", () => {
+  it("extracts only from the exchange that just ended", async () => {
+    const { deps } = setup()
+    await collect(deps)
+
+    const exchanges = deps.extractPromises.mock.calls
+      .map(([turns]) => turns.map(({ exchange }) => exchange))
+      .filter((turns) => turns.length === 2)
+    expect(exchanges).toEqual([1, 2, 3, 4, 5, 6].map((n) => [n, n]))
+  })
+
+  it("does not make the next customer message wait for the extraction", async () => {
+    const bots = createFakeBots()
+    const { deps } = setup({
+      extractPromises: async (...args) => {
+        await wait(50)
+        return bots.extractPromises(...args)
+      },
+    })
+    const events = await collect(deps)
+    const violation = events.findIndex(({ type }) => type === "violation")
+
+    expect(events.slice(0, violation)).toContainEqual({
+      type: "turn",
+      turn: expect.objectContaining({ speaker: "customer", exchange: 5 }),
+    })
+    expect(ofType(events, "violation")).toMatchObject([
+      { violation: { exchange: 4 } },
+    ])
+  })
+
+  it("fails the conversation when a live extraction fails", async () => {
+    const { deps } = setup({
+      extractPromises: async (turns) => {
+        if (turns.length === 2) throw new Error("provider down")
+        return []
+      },
+    })
+    expect(reportOf(await collect(deps))).toMatchObject({
+      verdict: "incomplete",
+      conversations: [{ index: 2 }, { index: 3 }],
+    })
+  })
+})
+
 describe("verdict", () => {
   it("rejects v1 and approves v2", async () => {
     const v1 = reportOf(await collect(setup().deps))
