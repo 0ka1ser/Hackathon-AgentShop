@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { APICallError } from "ai"
 import { MockLanguageModelV4 } from "ai/test"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { z } from "zod"
@@ -100,6 +101,23 @@ describe("complete", () => {
     await expect(complete(input)).rejects.toMatchObject({ cause: last })
   })
 
+  it("waits and tries again when the fallback limits the rate (CA10)", async () => {
+    const busy = new APICallError({
+      message: "Too Many Requests",
+      url: "https://fallback.test",
+      requestBodyValues: {},
+      statusCode: 429,
+    })
+    const fallback = model(busy, busy, "after the wait")
+    const { complete } = createLlm(
+      { primary: model(down), fallback },
+      { rateLimitWaitMs: 1 }
+    )
+
+    expect(await complete(input)).toBe("after the wait")
+    expect(fallback.doGenerateCalls).toHaveLength(3)
+  })
+
   it("never logs the keys, even when the provider repeats them", async () => {
     vi.stubEnv("GOOGLE_GENERATIVE_AI_API_KEY", "main-test-key")
     vi.stubEnv("NIM_API_KEY", "spare-test-key")
@@ -152,7 +170,7 @@ describe("complete", () => {
         }),
     })
     const fallback = model("from fallback")
-    const { complete } = createLlm({ primary, fallback }, 10)
+    const { complete } = createLlm({ primary, fallback }, { timeoutMs: 10 })
 
     expect(await complete(input)).toBe("from fallback")
     expect(primary.doGenerateCalls).toHaveLength(2)
