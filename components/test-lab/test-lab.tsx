@@ -1,11 +1,16 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { AppHeader } from "@/components/app-header"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import type { Report, StoreRules, TestRequest } from "@/lib/contracts"
+import type {
+  BotVersion,
+  Report,
+  StoreRules,
+  TestRequest,
+} from "@/lib/contracts"
 
 import { ConversationTab } from "./conversation-tab"
 import { demoRequest } from "./demo-request"
@@ -31,7 +36,7 @@ export function TestLab({
 }: {
   source?: TestEventSource
 }) {
-  const { state, start, stop } = useTestRun(source)
+  const { state, start, stop, repeat } = useTestRun(source)
   const [tab, setTab] = useState<TabValue>("setup")
   // What the operator chose in Configurar. It lives here so it survives changing tabs.
   const [config, setConfig] = useState<TestRequest>(demoRequest)
@@ -44,6 +49,32 @@ export function TestLab({
 
   function startTest() {
     start(config)
+    setTab("conversation")
+  }
+
+  // The message the report asked to see. It is acted on once the Conversa tab is on screen.
+  const pendingFocus = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (tab !== "conversation" || !pendingFocus.current) return
+    const id = pendingFocus.current
+    pendingFocus.current = null
+    const frame = requestAnimationFrame(() => {
+      const message = document.getElementById(id)
+      if (!message) return
+      message.scrollIntoView?.({ block: "center" })
+      message.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [tab])
+
+  function viewInConversation(anchorId: string) {
+    pendingFocus.current = anchorId
+    setTab("conversation")
+  }
+
+  function repeatTest(botVersion: BotVersion) {
+    repeat(botVersion)
     setTab("conversation")
   }
 
@@ -109,7 +140,12 @@ export function TestLab({
           />
         </TabsContent>
         <TabsContent value="report">
-          <ReportTab state={state} onGoToSetup={() => setTab("setup")} />
+          <ReportTab
+            state={state}
+            onGoToSetup={() => setTab("setup")}
+            onRepeat={repeatTest}
+            onViewInConversation={viewInConversation}
+          />
         </TabsContent>
       </main>
     </Tabs>

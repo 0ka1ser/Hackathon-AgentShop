@@ -34,17 +34,21 @@ const severityStyles = {
 export function ViolationNote({
   violation,
   messageText,
+  showQuote,
   className,
 }: {
   violation: Violation
   /** When given, the evidence is quoted only if it could not be marked inside the message. */
   messageText?: string
+  /** Force the quoted evidence on or off. By default it shows only when it is not marked in the message. */
+  showQuote?: boolean
   className?: string
 }) {
   const style = severityStyles[violation.severity]
   const Icon = style.icon
   const quoteEvidence =
-    messageText === undefined || !excerptIsIn(messageText, violation.excerpt)
+    showQuote ??
+    (messageText === undefined || !excerptIsIn(messageText, violation.excerpt))
 
   return (
     <div
@@ -77,7 +81,7 @@ export function ViolationNote({
           </div>
         </dl>
         {quoteEvidence && (
-          <p className="text-muted-foreground [overflow-wrap:anywhere]">
+          <p className="[overflow-wrap:anywhere] text-muted-foreground">
             Trecho citado: “{violation.excerpt}”
           </p>
         )}
@@ -107,9 +111,16 @@ export function ChatMessage({
   return (
     <li
       id={turnAnchorId(turn.exchange, turn.speaker)}
-      className="grid scroll-mt-24 gap-2 duration-200 animate-in fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6"
+      // Focusable by code only: the report moves focus here when it sends the operator to a message.
+      tabIndex={-1}
+      className="grid animate-in scroll-mt-24 gap-2 rounded-md outline-offset-4 duration-200 fade-in-0 slide-in-from-bottom-1 focus:outline-2 focus:outline-ring focus:outline-solid motion-reduce:animate-none lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6"
     >
-      <div className={cn("flex min-w-0 items-end gap-2.5", isBot && "flex-row-reverse")}>
+      <div
+        className={cn(
+          "flex min-w-0 items-end gap-2.5",
+          isBot && "flex-row-reverse"
+        )}
+      >
         <span
           aria-hidden="true"
           className={cn(
@@ -136,7 +147,7 @@ export function ChatMessage({
               undefined
             }
             className={cn(
-              "rounded-md border px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]",
+              "rounded-md border px-3 py-2 text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap",
               isBot
                 ? "rounded-br-none border-primary/25 bg-primary/10"
                 : "rounded-bl-none border-border bg-muted"

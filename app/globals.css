@@ -179,3 +179,20 @@
     }
   }
 }
+
+/* Exporting the report: the browser's own print dialog, saved as PDF. The theme is forced
+   to light in code (report-tab.tsx) because it is a class, not a media query. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

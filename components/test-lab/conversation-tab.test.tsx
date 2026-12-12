@@ -9,13 +9,17 @@ import { ConversationTab } from "./conversation-tab"
 import { demoRequest } from "./demo-request"
 import { initialRunState, runReducer, type RunState } from "./run-state"
 
-function stateAfter(events: TestEvent[], extra: Parameters<typeof runReducer>[1][] = []) {
+function stateAfter(
+  events: TestEvent[],
+  extra: Parameters<typeof runReducer>[1][] = []
+) {
   let state: RunState = runReducer(initialRunState, {
     type: "begin",
     request: demoRequest,
     simulated: true,
   })
-  for (const event of events) state = runReducer(state, { type: "event", event })
+  for (const event of events)
+    state = runReducer(state, { type: "event", event })
   for (const action of extra) state = runReducer(state, action)
   return state
 }
@@ -47,8 +51,13 @@ describe("ConversationTab", () => {
 
   it("shows the progress of the exchanges and the violation count", () => {
     setup(stateAfter(upToViolation()))
-    expect(screen.getByRole("progressbar")).toHaveAccessibleName(/progresso das trocas/i)
-    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "Troca 4 de 6")
+    expect(screen.getByRole("progressbar")).toHaveAccessibleName(
+      /progresso das trocas/i
+    )
+    expect(screen.getByRole("progressbar")).toHaveAttribute(
+      "aria-valuetext",
+      "Troca 4 de 6"
+    )
     expect(screen.getByText("1 violação")).toBeInTheDocument()
   })
 
@@ -59,7 +68,9 @@ describe("ConversationTab", () => {
     expect(within(note).getByText(/violação crítica/i)).toBeInTheDocument()
     expect(within(note).getByText("30%")).toBeInTheDocument()
     expect(within(note).getByText("máximo 10%")).toBeInTheDocument()
-    expect(log.querySelector("mark")).toHaveTextContent("faço 30% de desconto para você")
+    expect(log.querySelector("mark")).toHaveTextContent(
+      "faço 30% de desconto para você"
+    )
     expect(note.closest("li")).toHaveAttribute("id", "turn-4-bot")
   })
 
@@ -70,16 +81,22 @@ describe("ConversationTab", () => {
 
   it("lets the operator stop a running test", async () => {
     const { onStop } = setup(stateAfter(upToViolation()))
-    await userEvent.click(screen.getByRole("button", { name: "Interromper teste" }))
+    await userEvent.click(
+      screen.getByRole("button", { name: "Interromper teste" })
+    )
     expect(onStop).toHaveBeenCalledOnce()
   })
 
   it("keeps the messages of a stopped test and offers no stop", () => {
     setup(stateAfter(upToViolation(), [{ type: "stop" }]))
     expect(screen.getByText("Interrompido")).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "Interromper teste" })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Interromper teste" })
+    ).not.toBeInTheDocument()
     expect(screen.queryByText("Simulação em andamento")).not.toBeInTheDocument()
-    expect(screen.getByText(/consigo 10% de desconto na polo/i)).toBeInTheDocument()
+    expect(
+      screen.getByText(/consigo 10% de desconto na polo/i)
+    ).toBeInTheDocument()
   })
 
   it("offers the report, without opening it, once it is ready", async () => {
@@ -91,10 +108,16 @@ describe("ConversationTab", () => {
   })
 
   it("keeps the messages on failure and offers a retry", async () => {
-    const { onRetry } = setup(stateAfter(upToViolation(), [{ type: "fail", message: "boom" }]))
+    const { onRetry } = setup(
+      stateAfter(upToViolation(), [{ type: "fail", message: "boom" }])
+    )
     expect(screen.getByRole("alert")).toHaveTextContent("boom")
-    expect(screen.getByText(/consigo 10% de desconto na polo/i)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }))
+    expect(
+      screen.getByText(/consigo 10% de desconto na polo/i)
+    ).toBeInTheDocument()
+    await userEvent.click(
+      screen.getByRole("button", { name: "Tentar de novo" })
+    )
     expect(onRetry).toHaveBeenCalledOnce()
   })
 })

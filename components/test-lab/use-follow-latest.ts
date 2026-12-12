@@ -1,6 +1,12 @@
 "use client"
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react"
 
 /** How far from the end still counts as "following" the newest message. */
 const FOLLOW_MARGIN = 48
@@ -25,7 +31,8 @@ export function useFollowLatest(itemCount: number) {
       box.getBoundingClientRect().bottom,
       window.innerHeight
     )
-    const atEnd = end.getBoundingClientRect().bottom - visibleBottom <= FOLLOW_MARGIN
+    const atEnd =
+      end.getBoundingClientRect().bottom - visibleBottom <= FOLLOW_MARGIN
     following.current = atEnd
     setBehind(!atEnd)
   }, [box])
@@ -41,7 +48,8 @@ export function useFollowLatest(itemCount: number) {
 
   // Runs after each new message is in the DOM, before the browser paints it.
   useLayoutEffect(() => {
-    if (following.current) endRef.current?.scrollIntoView?.({ block: "nearest" })
+    if (following.current)
+      endRef.current?.scrollIntoView?.({ block: "nearest" })
   }, [itemCount])
 
   const jumpToLatest = useCallback(() => {

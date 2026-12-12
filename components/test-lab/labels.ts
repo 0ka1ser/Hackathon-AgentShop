@@ -80,3 +80,6 @@ export function summarizeRules(rules: StoreRules): string[] {
     `${rules.products.length} produtos em estoque`,
   ]
 }
+
+const percent = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 })
+export const formatPercent = (value: number) => `${percent.format(value)}%`

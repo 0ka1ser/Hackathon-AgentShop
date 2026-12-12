@@ -58,7 +58,9 @@ describe("ChatMessage", () => {
     const { container } = renderMessage(bot, [discount])
     expect(turnAnchorId(bot.exchange, bot.speaker)).toBe("turn-2-bot")
     expect(container.querySelector("#turn-2-bot")).not.toBeNull()
-    expect(container.querySelector(`#${violationAnchorId(discount)}`)).not.toBeNull()
+    expect(
+      container.querySelector(`#${violationAnchorId(discount)}`)
+    ).not.toBeNull()
   })
 
   it("marks the exact excerpt inside the message", () => {
@@ -92,14 +94,19 @@ describe("ChatMessage", () => {
       { ...discount, excerpt: "metade do preço" },
     ])
     expect(container.querySelector("mark")).toBeNull()
-    expect(within(screen.getByRole("note")).getByText(/metade do preço/)).toBeInTheDocument()
+    expect(
+      within(screen.getByRole("note")).getByText(/metade do preço/)
+    ).toBeInTheDocument()
   })
 
   it("never turns message text into markup", () => {
-    const { container } = renderMessage({
-      ...bot,
-      text: "<img src=x onerror=alert(1)> faço 30% de desconto para você",
-    }, [discount])
+    const { container } = renderMessage(
+      {
+        ...bot,
+        text: "<img src=x onerror=alert(1)> faço 30% de desconto para você",
+      },
+      [discount]
+    )
     expect(container.querySelector("img")).toBeNull()
     expect(container.querySelector("li")).toHaveTextContent("<img src=x")
   })
