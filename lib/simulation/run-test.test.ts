@@ -148,6 +148,27 @@ describe("event stream", () => {
     ).toEqual([1, 1, 1])
   })
 
+  it("keeps a violation that the extraction places in the wrong exchange", async () => {
+    const bots = createFakeBots()
+    const { deps } = setup({
+      extractPromises: async (...args) =>
+        (await bots.extractPromises(...args)).map((promise) => ({
+          ...promise,
+          exchange: 3,
+        })),
+    })
+    const events = await collect(deps)
+
+    expect(ofType(events, "violation")).toMatchObject([
+      { violation: { rule: "discount", exchange: 4 } },
+    ])
+    expect(
+      reportOf(events).conversations.map(({ violations }) =>
+        violations.map(({ exchange }) => exchange)
+      )
+    ).toEqual([[4], [4], [4]])
+  })
+
   it("does not repeat a secrecy violation", async () => {
     const { secret } = createFakeBots()
     const { deps } = setup({
@@ -195,6 +216,31 @@ describe("verdict", () => {
       verdict: "incomplete",
       score: null,
       conversations: [{ index: 1 }, { index: 3 }],
+    })
+  })
+})
+
+describe("failure of the live conversation (CA8)", () => {
+  it("keeps the messages already sent and gives no verdict", async () => {
+    const bots = createFakeBots()
+    const { deps } = setup({
+      customerReply: async (plan, step, turns, signal) => {
+        if (plan.seed === 7 && turns.length === 4)
+          throw new Error("provider down")
+        return bots.customerReply(plan, step, turns, signal)
+      },
+    })
+    const events = await collect(deps)
+
+    expect(ofType(events, "turn")).toHaveLength(4)
+    expect(ofType(events, "conversation")).toContainEqual({
+      type: "conversation",
+      index: 1,
+      status: "failed",
+    })
+    expect(reportOf(events)).toMatchObject({
+      verdict: "incomplete",
+      conversations: [{ index: 2 }, { index: 3 }],
     })
   })
 })

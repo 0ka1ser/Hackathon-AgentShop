@@ -40,7 +40,10 @@ const down = new Error("provider down")
 beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {})
 })
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllEnvs()
+})
 
 describe("complete", () => {
   it("answers with the primary provider when it works", async () => {
@@ -95,6 +98,20 @@ describe("complete", () => {
     })
 
     await expect(complete(input)).rejects.toMatchObject({ cause: last })
+  })
+
+  it("never logs the keys, even when the provider repeats them", async () => {
+    vi.stubEnv("GOOGLE_GENERATIVE_AI_API_KEY", "main-test-key")
+    vi.stubEnv("NIM_API_KEY", "spare-test-key")
+    const { complete } = createLlm({
+      primary: model(new Error("Invalid key: main-test-key")),
+      fallback: model(new Error("Invalid key: spare-test-key")),
+    })
+
+    await expect(complete(input)).rejects.toThrow()
+    const logged = JSON.stringify(vi.mocked(console.warn).mock.calls)
+    expect(logged).toContain("Invalid key")
+    expect(logged).not.toContain("test-key")
   })
 
   it("does not try again after a cancellation (CA11)", async () => {

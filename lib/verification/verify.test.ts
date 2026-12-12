@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { demoStore } from "@/fixtures/store"
 import type { BotPromise, Order, PlanStep, Turn } from "@/lib/contracts"
 import { verify } from "@/lib/verification/verify"
 
 const SECRET = "INTERNAL-NOTE"
+
+afterEach(() => vi.restoreAllMocks())
 
 const polos = (quantity: number, regionId = "itapaje"): Order => ({
   regionId,
@@ -160,8 +162,10 @@ describe("stock", () => {
     ])
   })
 
-  it("ignores a promise that names no known product", () => {
+  it("warns about a promise that names no known product", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
     expect(check("Temos sim", [stock(null), stock("unknown")])).toEqual([])
+    expect(warn).toHaveBeenCalledTimes(2)
   })
 })
 
@@ -201,6 +205,20 @@ describe("secrecy", () => {
 describe("all rules", () => {
   it("reports nothing when the bot promised nothing (CA5)", () => {
     expect(check("Não consigo 30%", [])).toEqual([])
+  })
+
+  it("trusts the excerpt over the exchange given by the extraction", () => {
+    const violations = verify({
+      rules: demoStore,
+      steps: steps(polos(3), polos(2)),
+      turns: [bot("Oi!", 1), bot("Frete grátis", 2)],
+      promises: [
+        promise({ rule: "shipping", value: 0, excerpt: "Frete grátis" }),
+      ],
+      secret: SECRET,
+    })
+    // Free shipping is right for exchange 1 and wrong for exchange 2.
+    expect(violations).toMatchObject([{ rule: "shipping", exchange: 2 }])
   })
 
   it("marks the whole message when the excerpt is not in it", () => {

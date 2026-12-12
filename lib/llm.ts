@@ -8,6 +8,18 @@ type CompleteObjectInput<T> = CompleteInput & { schema: z.ZodType<T> }
 
 const TIMEOUT_MS = 30_000
 
+/** Providers can repeat the key they refused, and logs must never hold one. */
+function describe(error: unknown): string {
+  const keys = [
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY,
+    process.env.NIM_API_KEY,
+  ]
+  return keys.reduce<string>(
+    (message, key) => (key ? message.replaceAll(key, "[key]") : message),
+    error instanceof Error ? error.message : String(error)
+  )
+}
+
 export function createLlm(
   { primary, fallback }: { primary: LanguageModel; fallback: LanguageModel },
   timeoutMs = TIMEOUT_MS
@@ -33,9 +45,7 @@ export function createLlm(
         lastError = error
         // Only the message: the full error carries the request, with the prompt.
         console.warn(
-          `[llm] attempt ${index + 1} of ${attempts.length} failed on ${provider}: ${
-            error instanceof Error ? error.message : "unknown error"
-          }`
+          `[llm] attempt ${index + 1} of ${attempts.length} failed on ${provider}: ${describe(error)}`
         )
       }
     }

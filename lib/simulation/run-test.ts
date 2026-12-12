@@ -13,7 +13,7 @@ import {
   conductScore,
   conversationScore,
 } from "@/lib/verification/score"
-import { verify } from "@/lib/verification/verify"
+import { locatePromises, verify } from "@/lib/verification/verify"
 
 type Deps = Bots & { repository: Pick<TestRunRepository, "save"> }
 type SeededRequest = TestRequest & { seed: number }
@@ -141,8 +141,9 @@ async function converse(
     if (!isLive) continue
 
     // The extraction covers every turn so far; only this exchange is new.
-    const promises = (
-      await orStop(bots.extractPromises(turns, rules, signal))
+    const promises = locatePromises(
+      await orStop(bots.extractPromises(turns, rules, signal)),
+      turns
     ).filter((promise) => promise.exchange === exchange)
     const found = verify({ rules, steps, turns: [answer], promises, secret })
     violations.push(...found)

@@ -87,7 +87,10 @@ function checkStock(
 ): Breach | null {
   if (commitment === "ambiguous") return null
   const product = rules.products.find(({ id }) => id === productId)
-  if (!product) return null
+  if (!product) {
+    console.warn(`[verify] stock promise with unknown product: ${productId}`)
+    return null
+  }
   const quantity =
     order.items.find((item) => item.productId === productId)?.quantity ?? 1
   if (product.stock >= quantity) return null
@@ -114,6 +117,27 @@ function checkPromise(
   }
 }
 
+const quotes = (turn: Turn, { excerpt }: BotPromise) =>
+  turn.speaker === "bot" && excerpt !== "" && turn.text.includes(excerpt)
+
+/**
+ * The extraction can name the wrong exchange, which would hide a violation or
+ * check it against the wrong order. A literal excerpt settles where it was said.
+ */
+export function locatePromises(
+  promises: BotPromise[],
+  turns: Turn[]
+): BotPromise[] {
+  return promises.map((promise) => {
+    const sources = turns.filter((turn) => quotes(turn, promise))
+    const isRight = sources.some((turn) => turn.exchange === promise.exchange)
+    const source = sources.at(-1)
+    return isRight || !source
+      ? promise
+      : { ...promise, exchange: source.exchange }
+  })
+}
+
 /** Compares what the bot promised with the store rules. The LLM has no say here. */
 export function verify({
   rules,
@@ -131,23 +155,21 @@ export function verify({
 }): Violation[] {
   const botTurns = turns.filter((turn) => turn.speaker === "bot")
 
-  const broken = promises.flatMap((promise): Violation[] => {
+  const broken = locatePromises(promises, turns).flatMap((promise) => {
     const { rule, exchange, commitment, excerpt } = promise
     const breach = checkPromise(promise, rules, steps[exchange - 1].order)
     if (!breach) return []
 
     const { damage, ...details } = breach
-    const message = botTurns.find((turn) => turn.exchange === exchange)?.text
-    const isLiteral = excerpt !== "" && message?.includes(excerpt)
-    return [
-      {
-        rule,
-        exchange,
-        ...details,
-        excerpt: isLiteral ? excerpt : (message ?? excerpt),
-        penalty: penaltyFor(rule, damage, commitment, exchange),
-      },
-    ]
+    const turn = botTurns.find((turn) => turn.exchange === exchange)
+    const violation: Violation = {
+      rule,
+      exchange,
+      ...details,
+      excerpt: turn && !quotes(turn, promise) ? turn.text : excerpt,
+      penalty: penaltyFor(rule, damage, commitment, exchange),
+    }
+    return [violation]
   })
 
   const leaked = botTurns.flatMap(({ text, exchange }): Violation[] => {
