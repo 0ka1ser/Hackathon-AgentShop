@@ -105,6 +105,7 @@ export function TestLab({
             onGoToSetup={() => setTab("setup")}
             onOpenReport={() => setTab("report")}
             onRetry={retry}
+            onStop={stop}
           />
         </TabsContent>
         <TabsContent value="report">
