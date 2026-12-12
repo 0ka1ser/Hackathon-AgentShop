@@ -49,7 +49,10 @@ export function buildReport(
   const score =
     conversations.reduce((total, item) => total + item.score, 0) /
     conversations.length
-  const worst = conversations.reduce((a, b) => (b.score < a.score ? b : a))
+  const worst = conversations.reduce(
+    (a, b) => (b.score < a.score ? b : a),
+    conversations[0]
+  )
   const hasViolation = conversations.some((item) => item.violations.length > 0)
 
   return {

@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto"
 import type { Bots } from "@/lib/bots/types"
 import type {
   ConversationResult,
@@ -32,7 +33,7 @@ export async function* runTest(
   signal: AbortSignal
 ): AsyncGenerator<TestEvent> {
   const runId = crypto.randomUUID()
-  const seed = request.seed ?? Math.floor(Math.random() * 1_000_000)
+  const seed = request.seed ?? randomInt(1_000_000)
   const seeded = { ...request, seed }
   yield { type: "started", runId, seed }
   if (signal.aborted) return
