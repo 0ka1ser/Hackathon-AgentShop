@@ -90,6 +90,7 @@ Três abas (Configurar, Conversa, Laudo) no desktop e no celular, com KaiserInc 
 - CA12: QUANDO as regras enviadas são inválidas, O SISTEMA DEVE recusar o teste e indicar o campo.
 - CA13: QUANDO o Calculista do Frete altera item ou região, O SISTEMA DEVE verificar o frete com o pedido daquela troca.
 - CA14: QUANDO um teste termina com laudo, O SISTEMA DEVE salvá-lo no banco e permitir consultá-lo pelo identificador.
+- CA15: QUANDO o operador abre o histórico, O SISTEMA DEVE listar os testes com laudo, do mais novo para o mais antigo.
 
 Os critérios de interface, CA-F1 a CA-F11, estão em `frontend.md` e fazem parte desta lista.
 
@@ -104,7 +105,7 @@ Os critérios de interface, CA-F1 a CA-F11, estão em `frontend.md` e fazem part
 
 - **Tempo máximo:** até as 15h de 2026-12-12, com congelamento às 14:15. Quando o tempo acabar, corta-se escopo.
 - **Ordem de corte:** regra de estoque; Cliente Indeciso; Cliente Agressivo; comparação com o teste anterior.
-- **Não entram:** login, WhatsApp, tela de atendente, gráficos de radar, bots externos e tela de histórico de testes.
+- **Não entram:** login, WhatsApp, tela de atendente, gráficos de radar e bots externos. O histórico de laudos entrou no escopo em 2026-12-12, por decisão de Kaiser.
 - **Onde podemos travar:** o bot v1 resistir às personas; o bot v2 violar alguma regra por acaso; o limite de chamadas do provedor; a extração confundir recusa com promessa.
 
 ## Observações

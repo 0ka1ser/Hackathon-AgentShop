@@ -13,6 +13,27 @@ const invalidRequest = (message: string, details: InvalidField[] = []) =>
     { status: 400 }
   )
 
+// ponytail: fixed size, no paging. Older runs stay in the database, by id.
+const HISTORY_SIZE = 100
+
+/** The saved tests, newest first. */
+export async function GET() {
+  try {
+    return Response.json(await getTestRunRepository().list(HISTORY_SIZE))
+  } catch (error) {
+    console.error("[api/tests] could not list the runs:", error)
+    return Response.json(
+      {
+        error: {
+          code: "INTERNAL_ERROR",
+          message: "Não foi possível ler o histórico.",
+        },
+      },
+      { status: 500 }
+    )
+  }
+}
+
 /** Runs a test and streams one JSON event per line. See docs/integracao.md. */
 export async function POST(request: Request) {
   let body: unknown
