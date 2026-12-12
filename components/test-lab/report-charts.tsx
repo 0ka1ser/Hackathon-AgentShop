@@ -143,6 +143,8 @@ export function ScoresChart({ rows }: { rows: ScoreRow[] }) {
               position: "insideTopRight",
               fill: "var(--warning)",
               fontSize: 11,
+              // Halo in the card color: the label can sit on top of a bar.
+              className: "stroke-card stroke-[4px] [paint-order:stroke]",
             }}
           />
           <Bar

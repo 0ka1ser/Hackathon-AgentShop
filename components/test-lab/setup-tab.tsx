@@ -104,7 +104,7 @@ export function SetupTab({
         {/* The summary and the start button share one panel: the button starts what the panel lists. */}
         <aside
           aria-label="Resumo do teste"
-          className="flex flex-col gap-4 rounded-lg border border-border p-5"
+          className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5"
         >
           <div className="flex flex-col divide-y divide-border">
             <RulesSummary

@@ -149,7 +149,7 @@ export function ChatMessage({
           className={cn(
             "flex size-8 shrink-0 items-center justify-center rounded-full",
             isBot
-              ? "bg-primary/20 text-primary-text"
+              ? "bg-primary-tint text-primary-text"
               : "bg-muted text-muted-foreground"
           )}
         >
@@ -174,7 +174,7 @@ export function ChatMessage({
               // A keyboard user who is sent here by the report also gets a ring.
               "group-focus-visible/message:ring-2 group-focus-visible/message:ring-ring",
               isBot
-                ? "rounded-br-none border-primary/25 bg-primary/10"
+                ? "rounded-br-none border-primary-text/25 bg-primary-tint"
                 : "rounded-bl-none border-border bg-muted"
             )}
           >

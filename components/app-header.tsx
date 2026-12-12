@@ -27,7 +27,7 @@ export function AppHeader({
     <header className="print:hidden">
       <div className="mx-auto flex min-h-14 max-w-page flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:px-6">
         <div className="order-1 mr-auto flex items-center gap-3">
-          <span className="flex size-8 items-center justify-center rounded-md bg-primary/15 text-primary-text">
+          <span className="flex size-8 items-center justify-center rounded-md bg-primary-tint text-primary-text">
             <Logo className="size-5" />
           </span>
           <div className="flex flex-col">

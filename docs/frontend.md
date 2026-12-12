@@ -4,9 +4,11 @@ Logo: conceito A, "Bolha de ensaio", em `components/logo.tsx`.
 
 ## Design system
 
-- Escolha: KaiserInc Base.
+- Escolha: KaiserInc Base, com a identidade visual da [AgentShop](https://agentshop.com.br/) aplicada sobre os tokens.
 - Fonte: `app/globals.css` e `components/ui/`, copiados de [Kaiser-Inc/base-design](https://github.com/Kaiser-Inc/base-design).
-- Regras que mais pesam: tema escuro por padrão com o claro completo, um único acento violeta, conteúdo direto sobre o fundo, controles de 32 px, raio de 6 px e ícones Lucide.
+- Regras que mais pesam: tema escuro por padrão com o claro completo, um único acento verde, controles de 32 px, botões e etiquetas em pílula, campos com raio de 12 px, cartões com raio de 16 px e ícones Lucide.
+- Verde AgentShop, `#CFF762`: no tema escuro, preenche botões e seleções, com texto preto. No claro, aparece sobre preto, e `--primary-text`, mais escuro, cobre bordas e ícones.
+- Fundos: `#0A0A0A` no escuro e `#F5F4F0` no claro, com cartões em `--card`.
 - Lacunas, construídas localmente com os tokens: mensagem do diálogo, anotação de violação e bloco de nota.
 
 ## Contexto do grill geral

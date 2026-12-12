@@ -18,7 +18,7 @@ export function HistoricalNotice({
     <div
       role="status"
       aria-label="Registro histórico"
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-primary-text/30 bg-primary/10 px-4 py-2 text-sm print:hidden"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-primary-text/30 bg-primary-tint px-4 py-2 text-sm print:hidden"
     >
       <HistoryIcon
         aria-hidden="true"

@@ -385,7 +385,7 @@ function ConversationProgress({ state }: { state: RunState }) {
   )
   return (
     <div className="flex max-w-xl flex-col gap-4">
-      <ul className="flex flex-col divide-y divide-border rounded-lg border border-border text-sm">
+      <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card text-sm">
         {indexes.map((index) => {
           const status = state.conversations[index]
           const view = statusIcons[status]
