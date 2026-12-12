@@ -66,6 +66,13 @@ Quarta aba, depois do Laudo. Mostra "Histórico de testes", o botão "Novo teste
 
 O estado da execução ativa (`useTestRun`) e o registro que está sendo lido (`viewing`, em `test-lab.tsx`) são separados. Ler um registro não interrompe o teste, não troca o conteúdo da Conversa e do Laudo ao vivo, não altera o formulário e não mexe na nota de referência. Enquanto um teste roda, "Repetir teste" fica desabilitado.
 
+### Onde ficam os registros
+
+- **Testes reais:** no servidor. O motor salva cada laudo no SQLite, e `createApiHistoryStore()` lê a lista por `GET /api/tests`. É o padrão da tela.
+- **Testes com dados de exemplo:** no navegador, como descrito em "Persistência local". Só acontece quando a fonte de eventos é a simulada.
+
+O servidor guarda só testes que chegaram ao laudo. Um teste interrompido ou com falha aparece na lista até recarregar a página, e a tela avisa.
+
 ### Persistência local
 
 Código em `components/test-lab/history-*.ts(x)` e `use-history.ts`.
@@ -78,20 +85,17 @@ Código em `components/test-lab/history-*.ts(x)` e `use-history.ts`.
 - Só testes simulados são gravados. Dados reais não vão para o navegador enquanto a equipe não definir uma política de armazenamento.
 - Não guarda credenciais, tokens nem chaves.
 
-### Onde integrar o backend
-
-Escrever outra implementação de `HistoryStore` (por exemplo, `createApiHistoryStore()`) e passá-la em `<TestLab history={...} />`. Nenhuma tela muda. Hoje o padrão é `defaultHistory` em `components/test-lab/test-lab.tsx`. Nenhum endpoint, migração ou tabela foi criado por este trabalho, e a integração real **não** está concluída.
-
 ### Dados para recuperar um teste anterior
 
-Para reabrir a conversa: `turns` e `violations` da conversa ao vivo (o contrato só emite essas) e o status de cada conversa. Para reabrir o laudo: `report`, `request` com as regras da época, `seed` e `previousScore`. Sem `turns`, "Ver conversa" não aparece. Sem `report`, "Ver laudo" e "Exportar PDF" não aparecem. As conversas 2 e 3 não têm mensagens guardadas porque o contrato não as envia.
+Para reabrir a conversa: `turns` e `violations` da conversa ao vivo (o contrato só emite essas) e o status de cada conversa. Para reabrir o laudo: `report`, `request` com as regras da época, `seed` e `previousScore`. Sem `turns`, "Ver conversa" não aparece. Sem `report`, "Ver laudo" e "Exportar PDF" não aparecem. As mensagens das conversas 2 e 3 ficam no `report`.
 
 ### Limitações
 
-- Os registros ficam só no navegador que os criou: não são compartilhados, e somem se os dados do navegador forem apagados.
-- Máximo de 50 registros, sem edição nem exclusão pela interface.
+- Os testes reais ficam em um arquivo na máquina que roda o servidor, sem cópia de segurança. A lista mostra os 100 mais recentes, sem edição nem exclusão pela interface.
+- O número do teste vem da posição na lista. Com mais de 100 testes salvos, ele deixa de ser fixo.
+- A nota de referência da comparação não é salva no servidor: some ao recarregar a página.
 - A data é a do fim do teste.
-- Só a conversa 1 tem mensagens. As outras duas existem apenas no laudo.
+- A tela Conversa mostra só a conversa 1. As outras duas existem apenas no laudo.
 
 ## Estados
 
@@ -142,14 +146,14 @@ Português do Brasil, em tom direto e sem jargão técnico. As ações mantêm o
 - CA-F9: QUANDO o provedor falha, O SISTEMA DEVE informar a falha e oferecer nova tentativa, mantendo as mensagens recebidas.
 - CA-F10: Em 390 px e 1440 px, nos dois temas, O SISTEMA DEVE exibir as quatro abas sem rolagem horizontal nem texto cortado.
 - CA-F11: O SISTEMA DEVE permitir configurar, iniciar, ler o laudo e exportar usando apenas o teclado.
-- CA-F12: QUANDO um teste termina, O SISTEMA DEVE registrá-lo no Histórico uma única vez e mantê-lo após recarregar a página.
+- CA-F12: QUANDO um teste termina, O SISTEMA DEVE registrá-lo no Histórico uma única vez. QUANDO ele tem laudo, O SISTEMA DEVE mantê-lo após recarregar a página.
 - CA-F13: O SISTEMA DEVE calcular taxa de aprovação e nota média só com testes concluídos e não mostrar taxa quando não houver nenhum.
 - CA-F14: QUANDO o operador busca ou filtra, O SISTEMA DEVE combinar busca e filtros e mostrar um estado próprio quando nada corresponder.
 - CA-F15: QUANDO o operador consulta um teste anterior, O SISTEMA DEVE mostrar o aviso "Registro histórico" e "Voltar ao histórico", sem alterar o teste em andamento, o formulário nem a nota de referência.
 - CA-F16: QUANDO o operador aciona "Ver na conversa" num laudo histórico, O SISTEMA DEVE abrir a conversa daquele registro na fala da evidência.
 - CA-F17: QUANDO o operador repete um teste anterior, O SISTEMA DEVE usar as regras e a semente guardadas, gravar uma nova execução e manter o registro original.
 - CA-F18: QUANDO o operador exporta um laudo anterior, O SISTEMA DEVE gerar o documento só daquele teste, com as regras que ele usou, e não exportar laudo incompleto.
-- CA-F19: QUANDO o navegador não consegue salvar, O SISTEMA DEVE avisar e manter o teste na lista até recarregar.
+- CA-F19: QUANDO o teste não é salvo, O SISTEMA DEVE avisar e manter o teste na lista até recarregar.
 
 ## Decisões de Kaiser
 

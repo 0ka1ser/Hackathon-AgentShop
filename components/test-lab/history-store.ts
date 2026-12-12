@@ -1,4 +1,10 @@
-import { historyRecordSchema, type HistoryRecord } from "./history-record"
+import { testRunSchema, type TestRun } from "@/lib/contracts"
+
+import {
+  HISTORY_RECORD_VERSION,
+  historyRecordSchema,
+  type HistoryRecord,
+} from "./history-record"
 
 /**
  * Where the history lives. The screens only know this interface, so the browser storage
@@ -110,6 +116,72 @@ export function createLocalHistoryStore(): HistoryStore {
           reason: isQuotaError(error) ? "quota" : "unavailable",
         }
       }
+    },
+  }
+}
+
+function runToRecord(run: TestRun, number: number): HistoryRecord {
+  const { conversations } = run.report
+  const live = conversations.find(({ index }) => index === 1)
+  const statusOf = (index: 1 | 2 | 3) =>
+    conversations.some((item) => item.index === index) ? "done" : "failed"
+  return {
+    version: HISTORY_RECORD_VERSION,
+    id: run.id,
+    number,
+    recordedAt: run.createdAt,
+    source: "real",
+    status: "done",
+    runId: run.id,
+    seed: run.report.seed,
+    request: run.request,
+    turns: live?.turns ?? [],
+    violations: live?.violations ?? [],
+    conversations: { 1: statusOf(1), 2: statusOf(2), 3: statusOf(3) },
+    report: run.report,
+    // The server does not know which test this one was compared with.
+    previousScore: null,
+    error: null,
+  }
+}
+
+/**
+ * The history kept by the server, from `GET /api/tests`. The server saves each test by
+ * itself when its report is ready, so `save` only tells whether that happened.
+ */
+export function createApiHistoryStore(): HistoryStore {
+  return {
+    location: "server",
+
+    async load() {
+      try {
+        const response = await fetch("/api/tests")
+        if (!response.ok)
+          return { records: [], skipped: 0, error: "unavailable" }
+        const data: unknown = await response.json()
+        if (!Array.isArray(data))
+          return { records: [], skipped: 0, error: "corrupt" }
+
+        const runs = data.flatMap((entry) => {
+          const parsed = testRunSchema.safeParse(entry)
+          return parsed.success ? [parsed.data] : []
+        })
+        return {
+          // Newest first, so the oldest one gets number 1.
+          records: runs.map((run, i) => runToRecord(run, runs.length - i)),
+          skipped: data.length - runs.length,
+          error: null,
+        }
+      } catch {
+        return { records: [], skipped: 0, error: "unavailable" }
+      }
+    },
+
+    async save(record) {
+      if (record.status !== "done") return { ok: false, reason: "not-allowed" }
+      // With a report, the only error the run can carry is the one of a failed save.
+      if (record.error) return { ok: false, reason: "unavailable" }
+      return { ok: true }
     },
   }
 }

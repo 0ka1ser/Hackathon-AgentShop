@@ -338,6 +338,14 @@ function Filters({
   )
 }
 
+const serverProblems = {
+  load: "Não foi possível ler o histórico do servidor. Recarregue a página para tentar de novo.",
+  "not-allowed":
+    "O servidor guarda só testes com laudo. O teste interrompido ou com falha fica aqui só até recarregar a página.",
+  unavailable:
+    "O servidor não conseguiu salvar este teste. Ele aparece aqui, mas some ao recarregar a página.",
+} as const
+
 const storageProblems = {
   quota:
     "O armazenamento do navegador está cheio. Este teste aparece aqui, mas some ao recarregar a página.",
@@ -354,10 +362,16 @@ const loadProblems = {
 
 function Notices({ history }: { history: History }) {
   const messages: string[] = []
-  if (history.problem?.kind === "load")
-    messages.push(loadProblems[history.problem.reason])
-  if (history.problem?.kind === "save")
-    messages.push(storageProblems[history.problem.reason])
+  const { problem } = history
+  const onServer = history.location === "server"
+  if (problem?.kind === "load")
+    messages.push(onServer ? serverProblems.load : loadProblems[problem.reason])
+  if (problem?.kind === "save")
+    messages.push(
+      onServer && problem.reason !== "quota"
+        ? serverProblems[problem.reason]
+        : storageProblems[problem.reason]
+    )
   if (history.skipped > 0)
     messages.push(
       `${history.skipped} ${history.skipped === 1 ? "registro inválido foi ignorado" : "registros inválidos foram ignorados"}.`
@@ -410,7 +424,7 @@ export function HistoryTab({
   const location =
     history.location === "browser"
       ? "Testes salvos neste navegador, com dados simulados."
-      : "Testes realizados."
+      : "Testes salvos no servidor."
 
   return (
     <div className="flex flex-col gap-6">
@@ -474,9 +488,9 @@ export function HistoryTab({
               </h2>
               <InfoTip label="Onde ficam os registros">
                 <p>
-                  Os registros ficam só neste navegador e somem se os dados do
-                  navegador forem apagados. Guardamos os 50 testes mais
-                  recentes.
+                  {history.location === "browser"
+                    ? "Os registros ficam só neste navegador e somem se os dados do navegador forem apagados. Guardamos os 50 testes mais recentes."
+                    : "Os registros ficam no servidor. A lista mostra os 100 testes mais recentes que chegaram ao laudo."}
                 </p>
                 <p>
                   Cada registro guarda as regras da loja usadas naquele teste.

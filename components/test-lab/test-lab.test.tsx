@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { fakeEvents } from "@/fixtures/events"
 import { demoStore } from "@/fixtures/store"
@@ -224,5 +224,65 @@ describe("TestLab configuration", () => {
     for (const control of screen.getAllByRole("radio"))
       expect(control).not.toHaveAttribute("aria-disabled", "true")
     expect(radio(/Bot v2/)).toBeChecked()
+  })
+})
+
+describe("TestLab on the real API", () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it("runs on the server and reads the history from it by default", async () => {
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
+      init?.method === "POST"
+        ? new Response(
+            fakeEvents.map((event) => JSON.stringify(event)).join("\n")
+          )
+        : Response.json([])
+    )
+    vi.stubGlobal("fetch", fetchMock)
+    render(<TestLab />)
+
+    expect(screen.queryByText("Dados simulados")).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Iniciar teste" }))
+    expect(
+      await screen.findByText(/consigo 10% de desconto na polo/i)
+    ).toBeInTheDocument()
+
+    await userEvent.click(tab(/histórico/i))
+    expect(screen.getByText("Testes salvos no servidor.")).toBeInTheDocument()
+    expect(localStorage).toHaveLength(0)
+    expect(
+      fetchMock.mock.calls.map(([url, init]) => [init?.method ?? "GET", url])
+    ).toEqual([
+      ["GET", "/api/tests"],
+      ["POST", "/api/tests"],
+    ])
+  })
+
+  it("explains that the server does not keep an interrupted test", async () => {
+    const started = JSON.stringify(fakeEvents[0]) + "\n"
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) =>
+        init?.method === "POST"
+          ? new Response(
+              new ReadableStream({
+                start: (controller) =>
+                  controller.enqueue(new TextEncoder().encode(started)),
+              })
+            )
+          : Response.json([])
+      )
+    )
+    render(<TestLab />)
+
+    await userEvent.click(screen.getByRole("button", { name: "Iniciar teste" }))
+    await userEvent.click(
+      screen.getAllByRole("button", { name: /interromper teste/i })[0]
+    )
+    await userEvent.click(tab(/histórico/i))
+
+    expect(
+      await screen.findByText(/o servidor guarda só testes com laudo/i)
+    ).toBeInTheDocument()
   })
 })

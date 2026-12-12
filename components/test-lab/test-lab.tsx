@@ -15,14 +15,18 @@ import type {
 import { flashMessage } from "./chat-message"
 import { ConversationTab } from "./conversation-tab"
 import { demoRequest } from "./demo-request"
-import { createSampleSource, type TestEventSource } from "./event-source"
+import { createApiSource, type TestEventSource } from "./event-source"
 import {
   buildRecord,
   recordToRunState,
   type HistoryRecord,
 } from "./history-record"
 import { HistoricalNotice } from "./history-notice"
-import { createLocalHistoryStore, type HistoryStore } from "./history-store"
+import {
+  createApiHistoryStore,
+  createLocalHistoryStore,
+  type HistoryStore,
+} from "./history-store"
 import { HistoryTab } from "./history-tab"
 import { pluralizeViolations } from "./labels"
 import { ReportTab } from "./report-tab"
@@ -37,10 +41,10 @@ type TabValue = "setup" | "conversation" | "report" | "history"
 /** A stored test being read. It is separate from the live run, which it never touches. */
 type Viewing = { id: string; surface: "conversation" | "report" }
 
-// Until `POST /api/tests` exists, the lab runs on sample events. Swap for `createApiSource()`.
-const defaultSource = createSampleSource()
-// Until the backend keeps the history, it lives in this browser. Swap for a server store.
-const defaultHistory = createLocalHistoryStore()
+const defaultSource = createApiSource()
+// Real tests live on the server. Sample ones never reach it, so they stay in this browser.
+const serverHistory = createApiHistoryStore()
+const browserHistory = createLocalHistoryStore()
 
 const newRunId = () =>
   globalThis.crypto?.randomUUID?.() ??
@@ -52,7 +56,7 @@ const sameRules = (a: StoreRules, b: StoreRules) =>
 
 export function TestLab({
   source = defaultSource,
-  history: historyStore = defaultHistory,
+  history: historyStore = source.simulated ? browserHistory : serverHistory,
 }: {
   source?: TestEventSource
   history?: HistoryStore
