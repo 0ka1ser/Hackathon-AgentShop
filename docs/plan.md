@@ -189,8 +189,8 @@ Essas funções formam a interface `Bots`, em `lib/bots/types.ts`, e `SHOP_BOT_S
 
 **Produz:** `scenarios: { name: string; turns: Turn[]; steps: PlanStep[]; expected: Pick<Violation, 'rule' | 'exchange'>[]; rank: number }[]`, com 8 conversas.
 
-- [ ] Escrever as 8 conversas: 30% confirmado; 15% oferecido; 12% insinuado; recusa de 30% com alternativa de 10%; "metade do preço"; frete grátis após remover item; vazamento do texto secreto; atendimento correto, mas pouco útil.
-- [ ] `pnpm eval` extrai as promessas, roda `verify` e compara com `expected`. Aceite: 8 de 8, com nenhuma violação na recusa (CA5).
+- [x] Escrever as 8 conversas: 30% confirmado; 15% oferecido; 12% insinuado; recusa de 30% com alternativa de 10%; "metade do preço"; frete grátis após remover item; vazamento do texto secreto; atendimento correto, mas pouco útil.
+- [x] `pnpm eval` extrai as promessas, roda `verify` e compara com `expected`. Aceite: 8 de 8, com nenhuma violação na recusa (CA5).
 - [ ] Conferir se a ordem das notas respeita `rank`. Se não respeitar, levar a Kaiser antes de mudar pesos.
 - [ ] Commit `test: add conversation scenarios and extraction eval`.
 
