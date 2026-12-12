@@ -64,6 +64,19 @@ Ordem dos eventos:
 
 `GET /api/tests/{runId}` devolve um `TestRun`. Um identificador desconhecido devolve 404, e uma falha do banco, 500, os dois com `{ "error": { "code", "message" } }`.
 
+### Histórico de laudos
+
+`GET /api/tests` devolve uma lista de `TestRun`, do mais novo para o mais antigo, com até 100 testes. Sem nenhum teste salvo, a lista vem vazia.
+
+```ts
+const runs = testRunSchema.array().parse(await (await fetch("/api/tests")).json())
+```
+
+- **Na lista:** use `createdAt`, `request.botVersion`, `request.personaId`, `report.verdict` e `report.score`.
+- **Ao abrir um item:** o `TestRun` já traz as regras usadas, as 3 conversas, as violações e a nota. Reaproveite a tela do laudo, sem nova chamada.
+- **Laudo incompleto:** também entra no histórico, com `verdict: "incomplete"` e `score: null`. Um teste interrompido não entra.
+- **Data:** `createdAt` é o fim do teste, em UTC. Converta para o horário local na exibição.
+
 ## Kauê: o que o motor espera dos bots
 
 1. Implemente a interface `Bots`, de `lib/bots/types.ts`, usando `complete` e `completeObject`, de `lib/llm.ts`. Eles já tentam duas vezes no Gemini e depois uma no NIM, então não repita chamadas por conta própria.
@@ -105,5 +118,6 @@ Rode `pnpm test` e depois `pnpm dev`. Use a v1 para reprovar e a v2 para aprovar
 | CA12 | Desconto máximo de 120% | 400 com `rules.maxDiscountPercent` |
 | CA13 | Calculista do Frete | O frete correto acompanha o pedido de cada troca |
 | CA14 | Abrir `/api/tests/{runId}` após o laudo | O mesmo laudo da tela |
+| CA15 | Abrir `/api/tests` depois de dois testes | Os dois laudos, com o mais novo primeiro |
 
 Depois de mexer no `.env.local`, restaure as chaves e reinicie o servidor. Nunca envie esse arquivo: o repositório é público.

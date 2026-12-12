@@ -6,7 +6,7 @@ import { setTimeout as wait } from "node:timers/promises"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { demoStore } from "@/fixtures/store"
-import { testEventSchema, type TestEvent } from "@/lib/contracts"
+import { testEventSchema, testRunSchema, type TestEvent } from "@/lib/contracts"
 
 const calls = vi.hoisted(() => ({ customerReply: 0 }))
 
@@ -36,6 +36,7 @@ const body = {
 let folder: string
 let post: (body: unknown, signal?: AbortSignal) => Promise<Response>
 let get: (id: string) => Promise<Response>
+let list: () => Promise<Response>
 
 /** A path below a regular file can never be opened as a database. */
 function breakDatabase() {
@@ -52,16 +53,17 @@ beforeEach(async () => {
 
   // Fresh modules, so each test opens its own database.
   vi.resetModules()
-  const { POST } = await import("@/app/api/tests/route")
+  const route = await import("@/app/api/tests/route")
   const { GET } = await import("@/app/api/tests/[id]/route")
   post = (body, signal) =>
-    POST(
+    route.POST(
       new Request("http://localhost/api/tests", {
         method: "POST",
         body: typeof body === "string" ? body : JSON.stringify(body),
         signal,
       })
     )
+  list = () => route.GET()
   get = (id) =>
     GET(new Request(`http://localhost/api/tests/${id}`), {
       params: Promise.resolve({ id }),
@@ -194,5 +196,39 @@ describe("GET /api/tests/[id]", () => {
     expect(response.status).toBe(500)
     expect(JSON.stringify(await response.json())).not.toContain(folder)
     expect(console.error).toHaveBeenCalled()
+  })
+})
+
+describe("GET /api/tests (CA15)", () => {
+  it("returns an empty list before the first test", async () => {
+    const response = await list()
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual([])
+  })
+
+  it("lists every finished test, newest first, with its full report", async () => {
+    const first = await eventsOf(await post(body))
+    await wait(2) // The order comes from the time, in milliseconds.
+    const second = await eventsOf(await post({ ...body, botVersion: "v2" }))
+
+    const runs = testRunSchema.array().parse(await (await list()).json())
+    const summary = (events: TestEvent[]) => {
+      const [started, report] = [events[0], events.at(-1)]
+      if (started.type !== "started" || report?.type !== "report")
+        throw new Error("unexpected stream")
+      return { id: started.runId, report: report.report }
+    }
+    expect(runs).toMatchObject([summary(second), summary(first)])
+  })
+
+  it("answers 500 when the database cannot be read", async () => {
+    breakDatabase()
+    const response = await list()
+
+    expect(response.status).toBe(500)
+    expect(await response.json()).toMatchObject({
+      error: { code: "INTERNAL_ERROR" },
+    })
   })
 })
