@@ -135,7 +135,7 @@ As chaves inválidas valem só para o processo iniciado na linha de comando. Nã
   node scripts/try-test.mjs --bot v2
   ```
 
-  Esperado: as 3 conversas terminam e o log mostra `failed on primary`. É o primeiro uso real do NIM, que até agora só foi testado com modelo falso.
+  Esperado: as 3 conversas terminam e o log mostra `failed on primary`. Até 2026-12-12, o modelo de reserva atual só foi avaliado na extração, não em um teste completo.
 
 - [ ] **B9. Os dois caem** (CA8). Pare o servidor e inicie assim:
 

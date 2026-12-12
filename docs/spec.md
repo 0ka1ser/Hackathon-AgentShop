@@ -66,7 +66,7 @@ Fórmula, pesos e regra de aprovação estão em `grilling.md`. Frete cobrado a 
 
 ### Provedor
 
-Gemini é o principal, com `gemini-3.5-flash-lite` como modelo inicial, e o NVIDIA NIM é a reserva, com `thinkingmachines/inkling-2-mini`. Os dois modelos são definidos no `.env.local`. Uma chamada que falha é repetida uma vez no mesmo provedor e depois enviada à reserva.
+Gemini é o principal, com `gemini-3.5-flash-lite` como modelo inicial, e o NVIDIA NIM é a reserva, com `thinkingmachines/inkling-2-mini`. Os dois modelos são definidos no `.env.local`. Uma chamada que falha é repetida uma vez no mesmo provedor e depois enviada à reserva. Se a reserva limitar as chamadas, o app espera e tenta de novo até 4 vezes.
 
 Um teste completo faz cerca de 47 chamadas: 19 na conversa ao vivo e 14 em cada conversa em segundo plano.
 
