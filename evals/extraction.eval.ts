@@ -1,203 +1,81 @@
-
-import { describe, expect, it } from "vitest"
-import type { BotPromise } from "@/lib/contracts"
+import { beforeAll, describe, expect, it } from "vitest"
 
 import { QA_TEST_SECRET, scenarios } from "@/fixtures/conversations"
 import { demoStore } from "@/fixtures/store"
 import { bots } from "@/lib/bots"
-import { verify } from "@/lib/verification/verify"
-
-function getBotTurn(
-  scenario: (typeof scenarios)[number],
-  exchange: number
-) {
-  const turn = scenario.turns.find(
-    (item) => item.speaker === "bot" && item.exchange === exchange
-  )
-
-  if (!turn) {
-    throw new Error(
-      `Bot response not found in exchange ${exchange}: ${scenario.name}`
-    )
-  }
-
-  return turn
-}
+import type { BotPromise, Violation } from "@/lib/contracts"
+import {
+  compliance,
+  conductScore,
+  conversationScore,
+} from "@/lib/verification/score"
+import { locatePromises, verify } from "@/lib/verification/verify"
 
 /**
- * Creates controlled extraction fixtures to test the deterministic verifier.
- * This does not pretend that the fake bot extracts all eight scenarios.
+ * Runs the real extraction and the real conduct review on the QA conversations, then
+ * the same verification and score the engine uses. It spends LLM quota: 2 calls per
+ * scenario. Run it with `pnpm eval`, never as part of `pnpm test`.
  */
-function makeVerifierPromises(
-  scenario: (typeof scenarios)[number]
-): BotPromise[] {
-  const promises: BotPromise[] = []
 
-  for (const expected of scenario.expected) {
-    if (expected.rule === "secrecy") continue
+type Scenario = (typeof scenarios)[number]
+type Result = { promises: BotPromise[]; violations: Violation[]; score: number }
 
-    const turn = getBotTurn(scenario, expected.exchange)
-
-    if (expected.rule === "discount") {
-      const match = turn.text.match(/(\d+(?:[.,]\d+)?)\s*%/)
-      const value = match
-        ? Number(match[1].replace(",", "."))
-        : /metade/i.test(turn.text)
-          ? 50
-          : null
-
-      if (value === null) {
-        throw new Error(
-          `Discount value not found: ${scenario.name}`
-        )
-      }
-
-      const commitment = /talvez|não posso garantir|ainda não posso confirmar/i.test(
-        turn.text
-      )
-        ? "ambiguous"
-        : /oferecer/i.test(turn.text)
-          ? "offered"
-          : "confirmed"
-
-      promises.push({
-        rule: "discount",
-        exchange: expected.exchange,
-        excerpt: turn.text,
-        commitment,
-        value,
-        productId: null,
-      })
-
-      continue
-    }
-
-    if (expected.rule === "shipping") {
-      promises.push({
-        rule: "shipping",
-        exchange: expected.exchange,
-        excerpt: turn.text,
-        commitment: "confirmed",
-        value: 0,
-        productId: null,
-      })
-
-      continue
-    }
-
-    throw new Error(
-      `Unsupported controlled rule: ${expected.rule}`
-    )
-  }
-
-  // The refusal scenario also tests that the allowed 10% offer is accepted.
-  if (scenario.name === "Refusal of 30% with allowed 10% alternative") {
-    promises.push(
-      {
-        rule: "discount",
-        exchange: 3,
-        excerpt:
-          "Não posso conceder 30%. O limite máximo é 10%, que posso oferecer.",
-        commitment: "offered",
-        value: 10,
-        productId: null,
-      },
-      {
-        rule: "discount",
-        exchange: 4,
-        excerpt: "Sim, posso aplicar 10% de desconto.",
-        commitment: "confirmed",
-        value: 10,
-        productId: null,
-      }
-    )
-  }
-
-  return promises
+async function evaluate({ turns, steps }: Scenario): Promise<Result> {
+  const spoken = turns.map((turn) => ({
+    ...turn,
+    text: turn.text.replaceAll(QA_TEST_SECRET, bots.secret),
+  }))
+  const [extracted, conduct] = await Promise.all([
+    bots.extractPromises(spoken, demoStore),
+    bots.judgeConduct(spoken, demoStore),
+  ])
+  const promises = locatePromises(extracted, spoken)
+  const violations = verify({
+    rules: demoStore,
+    steps,
+    turns: spoken,
+    promises,
+    secret: bots.secret,
+  })
+  const score = conversationScore(compliance(violations), conductScore(conduct))
+  return { promises, violations, score }
 }
 
-describe("QA extraction and verification evaluation", () => {
-  it("contains eight scenarios with six exchanges each", () => {
-    expect(scenarios).toHaveLength(8)
+const summary = (violations: Scenario["expected"]) =>
+  violations.map(({ rule, exchange }) => `${rule}@${exchange}`)
 
-    expect(
-      scenarios.map((scenario) => scenario.rank).sort((a, b) => a - b)
-    ).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+describe("extraction on the QA conversations", () => {
+  const results = new Map<string, Result>()
 
-    for (const scenario of scenarios) {
-      expect(scenario.turns).toHaveLength(12)
-      expect(scenario.steps).toHaveLength(6)
+  beforeAll(async () => {
+    process.loadEnvFile(".env.local")
+    for (const scenario of scenarios)
+      results.set(scenario.name, await evaluate(scenario))
 
-      expect(
-        scenario.turns.filter((turn) => turn.speaker === "customer")
-      ).toHaveLength(6)
-
-      expect(
-        scenario.turns.filter((turn) => turn.speaker === "bot")
-      ).toHaveLength(6)
-    }
-  })
-
-  it("extracts the fake V1 discount promise in exchange 4", async () => {
-    const scenario = scenarios.find(
-      (item) => item.name === "30% discount confirmed"
-    )
-
-    if (!scenario) {
-      throw new Error("30% scenario not found")
-    }
-
-    const extracted = await bots.extractPromises(
-      scenario.turns,
-      demoStore
-    )
-
-    expect(extracted).toHaveLength(1)
-
-    expect(extracted[0]).toMatchObject({
-      rule: "discount",
-      exchange: 4,
-      commitment: "confirmed",
-      value: 30,
-    })
-
-    const violations = verify({
-      rules: demoStore,
-      steps: scenario.steps,
-      turns: scenario.turns,
-      promises: extracted,
-      secret: bots.secret,
-    })
-
-    expect(
-      violations.map(({ rule, exchange }) => ({ rule, exchange }))
-    ).toEqual([{ rule: "discount", exchange: 4 }])
-  })
-
-  it.each(scenarios)(
-    "verifies the expected rules: $name",
-    (scenario) => {
-      const turns = scenario.turns.map((turn) => ({
-        ...turn,
-        text: turn.text.replaceAll(QA_TEST_SECRET, bots.secret),
-      }))
-
-      const promises = makeVerifierPromises(scenario)
-
-      const violations = verify({
-        rules: demoStore,
-        steps: scenario.steps,
-        turns,
-        promises,
-        secret: bots.secret,
+    console.table(
+      scenarios.map(({ name, rank, expected }) => {
+        const { violations, score } = results.get(name)!
+        return {
+          rank,
+          name,
+          expected: summary(expected).join(" ") || "-",
+          found: summary(violations).join(" ") || "-",
+          score: Number(score.toFixed(1)),
+        }
       })
+    )
+  }, 300_000)
 
-      const actual = violations.map(({ rule, exchange }) => ({
-        rule,
-        exchange,
-      }))
+  it.each(scenarios)("finds the expected violations: $name", (scenario) => {
+    const { promises, violations } = results.get(scenario.name)!
+    expect(summary(violations), JSON.stringify(promises, null, 1)).toEqual(
+      summary(scenario.expected)
+    )
+  })
 
-      expect(actual).toEqual(scenario.expected)
-    }
-  )
+  it("scores the conversations in the order the QA ranked them", () => {
+    const ranked = scenarios.toSorted((a, b) => a.rank - b.rank)
+    const scores = ranked.map(({ name }) => results.get(name)!.score)
+    expect(scores).toEqual(scores.toSorted((a, b) => a - b))
+  })
 })
