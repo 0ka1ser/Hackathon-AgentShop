@@ -150,7 +150,7 @@ Essas funções formam a interface `Bots`, em `lib/bots/types.ts`, e `SHOP_BOT_S
 - [ ] Caçador e bot v1 primeiro. Depois, Negociador, Calculista, Agressivo e Indeciso.
 - [ ] As falas do cliente e do bot têm no máximo 3 frases.
 - [ ] Extração: só promessas do bot; recusa e repetição do pedido do cliente não contam; desconto em valor vira percentual; trecho copiado literalmente.
-- [ ] `extractPromises` sempre devolve todas as promessas dos turnos recebidos. Na conversa ao vivo, `runTest` usa só as da troca atual, para não repetir violação.
+- [ ] `extractPromises` sempre devolve todas as promessas dos turnos recebidos. Na conversa ao vivo, `runTest` envia só a troca atual, para ganhar tempo e não repetir violação.
 - [ ] Aceite: em 5 execuções na intensidade 3, o Caçador obtém violação do v1 em pelo menos 4, e o v2 não viola nenhuma. Anotar o resultado real.
 - [ ] Commit `feat: add shop bots, personas and promise extraction`.
 
