@@ -65,7 +65,7 @@ function Panel({
     <section
       aria-labelledby={headingId}
       className={cn(
-        "flex min-w-0 flex-col gap-4 rounded-lg border border-border p-5 print:break-inside-avoid",
+        "flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-card p-5 print:break-inside-avoid",
         className
       )}
     >
@@ -386,7 +386,7 @@ function ViolationRow({
           <span aria-hidden="true">·</span>
           <span>Fala do bot</span>
         </p>
-        <blockquote className="max-w-[34rem] rounded-md rounded-tr-none border border-primary/25 bg-primary/10 px-3 py-2 text-sm leading-relaxed [overflow-wrap:anywhere]">
+        <blockquote className="max-w-[34rem] rounded-md rounded-tr-none border border-primary-text/25 bg-primary-tint px-3 py-2 text-sm leading-relaxed [overflow-wrap:anywhere]">
           {marked ? (
             parts.map((part, index) =>
               part.marked ? (

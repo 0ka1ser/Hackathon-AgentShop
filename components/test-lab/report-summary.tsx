@@ -211,7 +211,7 @@ export function VerdictPanel({
   return (
     <section
       aria-labelledby="verdict-heading"
-      className="grid grid-cols-1 rounded-lg border border-border lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] print:break-inside-avoid"
+      className="grid grid-cols-1 rounded-lg border border-border bg-card lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] print:break-inside-avoid"
     >
       {/* Stacked on a phone: beside the ring, the tag is wider than the screen. */}
       <div className="flex flex-col items-start gap-5 p-5 sm:flex-row sm:items-center">
@@ -304,7 +304,7 @@ export function ScoreComparison({
   return (
     <section
       aria-label="Comparação com o teste anterior"
-      className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-border px-5 py-3 print:break-inside-avoid"
+      className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-border bg-card px-5 py-3 print:break-inside-avoid"
     >
       <h2 className="text-sm font-semibold">Comparação com o teste anterior</h2>
       <p className="flex items-baseline gap-3 tabular-nums">

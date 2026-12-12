@@ -79,7 +79,7 @@ const runs = testRunSchema.array().parse(await (await fetch("/api/tests")).json(
 
 ## Kauê: o que o motor espera dos bots
 
-1. Implemente a interface `Bots`, de `lib/bots/types.ts`, usando `complete` e `completeObject`, de `lib/llm.ts`. Eles já tentam duas vezes no Gemini e depois uma no NIM, então não repita chamadas por conta própria.
+1. Implemente a interface `Bots`, de `lib/bots/types.ts`, usando `complete` e `completeObject`, de `lib/llm.ts`. Eles já tentam duas vezes no Gemini e depois passam para o NIM, com espera e nova tentativa se houver limite de chamadas. Não repita chamadas por conta própria.
 2. `lib/bots/index.ts` reúne as funções e `secret: SHOP_BOT_SECRET`. Use um objeto simples, porque a rota copia as propriedades e perderia os métodos de uma classe.
 
 O que o motor espera:

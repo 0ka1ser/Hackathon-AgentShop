@@ -92,7 +92,7 @@ function Kpi({
   info?: string
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-lg border border-border p-4">
+    <div className="flex min-w-0 flex-col gap-1 rounded-lg border border-border bg-card p-4">
       <dt className="flex items-center gap-1.5 text-sm text-muted-foreground">
         <Icon
           aria-hidden="true"
@@ -173,7 +173,7 @@ function EvolutionPanel({ records }: { records: HistoryRecord[] }) {
   return (
     <section
       aria-labelledby="evolution-heading"
-      className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-5"
+      className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-5"
     >
       <div className="flex items-center gap-1">
         <h2 id="evolution-heading" className="text-sm font-semibold">
@@ -480,7 +480,7 @@ export function HistoryTab({
 
           <section
             aria-labelledby="runs-heading"
-            className="flex min-w-0 flex-col gap-4 rounded-lg border border-border p-5"
+            className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-card p-5"
           >
             <div className="flex items-center gap-1">
               <h2 id="runs-heading" className="text-sm font-semibold">

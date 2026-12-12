@@ -25,9 +25,9 @@ describe("Badge", () => {
       const badge = screen.getByText(name)
       expect(badge).toHaveClass(
         "h-5",
-        "rounded-sm",
+        "rounded-full",
         "border",
-        "px-1.5",
+        "px-2",
         "text-xs",
         "font-medium"
       )
