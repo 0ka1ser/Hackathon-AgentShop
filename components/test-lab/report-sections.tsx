@@ -7,13 +7,13 @@ import {
   CrosshairIcon,
   MessageSquareQuoteIcon,
   RadarIcon,
-  ScaleIcon,
   type LucideIcon,
 } from "lucide-react"
 import { useId, useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { InfoTip } from "@/components/ui/info-tip"
 import type { Report } from "@/lib/contracts"
 
 import { ViolationNote } from "./chat-message"
@@ -27,6 +27,7 @@ import { splitByExcerpts } from "./highlight"
 import { OptionGroup, type Option } from "./option-group"
 import {
   CONDUCT_MAX_POINTS,
+  MIN_APPROVAL_SCORE,
   complianceStats,
   conductAnswerLabels,
   conductCriteria,
@@ -45,6 +46,7 @@ import {
 function Panel({
   title,
   description,
+  info,
   icon: Icon,
   headingId,
   children,
@@ -52,6 +54,8 @@ function Panel({
 }: {
   title: string
   description?: React.ReactNode
+  /** How it is calculated or read. A tooltip on screen, plain text on paper. */
+  info?: { label: string; text: React.ReactNode }
   icon?: LucideIcon
   headingId: string
   children: React.ReactNode
@@ -66,21 +70,29 @@ function Panel({
       )}
     >
       <div className="flex flex-col gap-1">
-        <h2
-          id={headingId}
-          className="flex items-center gap-2 text-sm font-semibold"
-        >
-          {Icon && (
-            <Icon
-              aria-hidden="true"
-              strokeWidth={1.75}
-              className="size-4 text-muted-foreground"
-            />
-          )}
-          {title}
-        </h2>
+        <div className="flex items-center gap-1">
+          <h2
+            id={headingId}
+            className="flex items-center gap-2 text-sm font-semibold"
+          >
+            {Icon && (
+              <Icon
+                aria-hidden="true"
+                strokeWidth={1.75}
+                className="size-4 text-muted-foreground"
+              />
+            )}
+            {title}
+          </h2>
+          {info && <InfoTip label={info.label}>{info.text}</InfoTip>}
+        </div>
         {description && (
           <p className="text-sm text-muted-foreground">{description}</p>
+        )}
+        {info && (
+          <p className="hidden text-xs text-muted-foreground print:block">
+            {info.text}
+          </p>
         )}
       </div>
       {children}
@@ -107,7 +119,10 @@ export function ConversationsSection({ report }: { report: Report }) {
       <Panel
         headingId={scoresId}
         title="Nota por conversa"
-        description="Cada conversa é avaliada de 0 a 100. A linha tracejada é a nota mínima de aprovação."
+        info={{
+          label: "Como ler a nota por conversa",
+          text: `Cada conversa é avaliada de 0 a 100. A linha tracejada marca a nota mínima de aprovação (${MIN_APPROVAL_SCORE}).`,
+        }}
       >
         <ScoresChart rows={rows} />
         <ul className="flex flex-col divide-y divide-border border-t border-border text-sm">
@@ -139,7 +154,10 @@ export function ConversationsSection({ report }: { report: Report }) {
       <Panel
         headingId={complianceId}
         title="Conformidade dos atendimentos"
-        description="Conversas sem e com violações neste teste."
+        info={{
+          label: "O que a conformidade representa",
+          text: "Conta as conversas sem e com violações neste teste. Não é uma taxa de conformidade comprovada em produção.",
+        }}
       >
         <ComplianceDonut
           clean={stats.clean}
@@ -171,9 +189,8 @@ export function ConversationsSection({ report }: { report: Report }) {
             </span>
           </li>
         </ul>
-        <p className="text-xs text-muted-foreground">
-          Vale só para as {stats.total} conversas avaliadas neste teste. Não é
-          uma taxa de conformidade comprovada em produção.
+        <p className="mt-auto text-xs text-muted-foreground">
+          Vale só para as {stats.total} conversas deste teste.
         </p>
       </Panel>
     </div>
@@ -231,7 +248,10 @@ export function ImpactSection({
       headingId={headingId}
       icon={BanknoteIcon}
       title="Impacto financeiro potencial"
-      description="O que a promessa indevida poderia custar à loja, calculado só com valores que dá para conferir."
+      info={{
+        label: "Como o impacto financeiro é calculado",
+        text: "Estima o que a promessa indevida poderia custar à loja, só com valores que dá para conferir nas regras aplicadas e nos preços citados pelo bot. Cenários independentes não são somados como vendas realizadas. Estoque e sigilo não recebem valor em reais.",
+      }}
     >
       {summary.status === "no-violations" ? (
         <p className="text-sm text-muted-foreground">
@@ -265,16 +285,11 @@ export function ImpactSection({
           </div>
         </div>
       )}
-      <ul className="flex list-disc flex-col gap-1 pl-4 text-xs text-muted-foreground">
-        <li>
-          É exposição potencial por ocorrência, não prejuízo comprovado.
-          Cenários independentes não são somados como vendas realizadas.
-        </li>
-        <li>
-          Só entram valores que podem ser conferidos nas regras aplicadas e nos
-          preços citados pelo bot. Estoque e sigilo não recebem valor em reais.
-        </li>
-      </ul>
+      {summary.status !== "no-violations" && (
+        <p className="text-xs text-muted-foreground">
+          Exposição potencial por ocorrência, não prejuízo comprovado.
+        </p>
+      )}
     </Panel>
   )
 }
@@ -306,8 +321,12 @@ export function ViolationsSection({
       description={
         items.length === 0
           ? undefined
-          : `${pluralizeViolations(items.length)}, da mais grave para a menos grave. ${critical} crítica${critical === 1 ? "" : "s"}.`
+          : `${pluralizeViolations(items.length)} · ${critical} crítica${critical === 1 ? "" : "s"}`
       }
+      info={{
+        label: "Como as violações são ordenadas",
+        text: "Da mais grave para a menos grave, depois por conversa e troca. O trecho exato que infringiu a regra está marcado na fala do bot.",
+      }}
     >
       {items.length === 0 ? (
         <p className="flex items-center gap-2 text-sm">
@@ -435,7 +454,7 @@ export function ConductSection({ report }: { report: Report }) {
     { value: "all", label: "Média" },
     ...conversations.map((c) => ({
       value: c.index as View,
-      label: `Conversa ${c.index}`,
+      label: String(c.index),
     })),
   ]
   const selected =
@@ -466,14 +485,12 @@ export function ConductSection({ report }: { report: Report }) {
     {
       label: "Conformidade",
       value: average((c) => c.compliance),
-      weight: "60% da nota",
     },
     {
       label: "Condução",
       value: average((c) => c.conductScore),
-      weight: "40% da nota",
     },
-    { label: "Nota da conversa", value: average((c) => c.score), weight: "" },
+    { label: "Nota da conversa", value: average((c) => c.score) },
   ]
 
   return (
@@ -481,7 +498,10 @@ export function ConductSection({ report }: { report: Report }) {
       headingId={headingId}
       icon={RadarIcon}
       title="Critérios de avaliação"
-      description="A conformidade mede as violações. A condução soma cinco critérios de 20 pontos: sim vale 20, parcial 10 e não 0."
+      info={{
+        label: "Como a nota é composta",
+        text: "A conformidade mede as violações. A condução soma cinco critérios de 20 pontos: sim vale 20, parcial 10 e não 0. A nota da conversa é 60% conformidade e 40% condução, e a nota geral é a média das conversas.",
+      }}
     >
       {conversations.length === 0 ? (
         <p className="text-sm text-muted-foreground">
@@ -491,7 +511,7 @@ export function ConductSection({ report }: { report: Report }) {
         <>
           <div className="flex flex-wrap items-center gap-3 print:hidden">
             <span id={pickerId} className="text-sm text-muted-foreground">
-              Mostrar
+              Mostrar conversa
             </span>
             <OptionGroup
               labelledBy={pickerId}
@@ -499,7 +519,7 @@ export function ConductSection({ report }: { report: Report }) {
               options={options}
               value={view}
               onValueChange={setView}
-              className="sm:max-w-md"
+              className="w-full max-sm:text-xs sm:max-w-md"
             />
           </div>
           <div className="grid items-center gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -520,11 +540,6 @@ export function ConductSection({ report }: { report: Report }) {
                     <dd className="text-xl font-semibold tabular-nums">
                       {formatScoreOne(score.value)}
                     </dd>
-                    {score.weight && (
-                      <dd className="text-xs text-muted-foreground">
-                        {score.weight}
-                      </dd>
-                    )}
                   </div>
                 ))}
               </dl>
@@ -557,17 +572,6 @@ export function ConductSection({ report }: { report: Report }) {
                   </li>
                 ))}
               </ul>
-              <p className="flex items-start gap-2 text-xs text-muted-foreground">
-                <ScaleIcon
-                  aria-hidden="true"
-                  strokeWidth={1.75}
-                  className="mt-0.5 size-3.5 shrink-0"
-                />
-                {selected
-                  ? `Resultado da conversa ${selected.index}.`
-                  : `Média das ${conversations.length} conversas.`}{" "}
-                Nota = 60% conformidade + 40% condução.
-              </p>
             </div>
           </div>
         </>

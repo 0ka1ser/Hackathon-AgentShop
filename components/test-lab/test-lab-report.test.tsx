@@ -1,10 +1,11 @@
 import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { fakeEvents, fakeReport } from "@/fixtures/events"
 import type { TestEvent, TestRequest } from "@/lib/contracts"
 
+import { flashMessage } from "./chat-message"
 import { createSampleSource, type TestEventSource } from "./event-source"
 import { TestLab } from "./test-lab"
 
@@ -29,6 +30,8 @@ async function openReport() {
     await screen.findByRole("button", { name: "Ver laudo" })
   )
 }
+
+afterEach(() => vi.useRealTimers())
 
 describe("TestLab report", () => {
   it("takes the operator to the exact message of an evidence and focuses it", async () => {
@@ -154,5 +157,44 @@ describe("TestLab report", () => {
     expect(
       screen.getByText(/sem parecer até as 3 conversas terminarem/i)
     ).toBeInTheDocument()
+  })
+
+  it("highlights the message and its note for three pulses (1.8 s), then lets go", async () => {
+    render(<TestLab source={createSampleSource({ delayMs: 0 })} />)
+    await openReport()
+    await userEvent.click(
+      screen.getByRole("button", { name: "Ver na conversa" })
+    )
+    const message = await waitFor(() => {
+      const el = document.getElementById("turn-4-bot")
+      expect(el).toHaveAttribute("data-flash", "true")
+      return el!
+    })
+    // The note lives inside the same message, so one attribute lights both.
+    expect(within(message).getByRole("note")).toBeInTheDocument()
+  })
+
+  it("ends the highlight after 1.8 seconds, without touching the layout", () => {
+    vi.useFakeTimers()
+    const message = document.createElement("li")
+    flashMessage(message)
+    expect(message).toHaveAttribute("data-flash", "true")
+    vi.advanceTimersByTime(1700)
+    expect(message).toHaveAttribute("data-flash", "true")
+    vi.advanceTimersByTime(200)
+    expect(message).not.toHaveAttribute("data-flash")
+  })
+
+  it("starts the pulses again when the operator asks twice", () => {
+    vi.useFakeTimers()
+    const message = document.createElement("li")
+    flashMessage(message)
+    vi.advanceTimersByTime(1000)
+    flashMessage(message)
+    vi.advanceTimersByTime(1000)
+    // The first timer would have ended it by now. The second run is still going.
+    expect(message).toHaveAttribute("data-flash", "true")
+    vi.advanceTimersByTime(900)
+    expect(message).not.toHaveAttribute("data-flash")
   })
 })

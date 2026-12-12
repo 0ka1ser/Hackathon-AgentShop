@@ -26,13 +26,13 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { InfoTip } from "@/components/ui/info-tip"
 import { PageHeader } from "@/components/ui/page-header"
 import { Spinner } from "@/components/ui/spinner"
 import type { BotVersion, StoreRules } from "@/lib/contracts"
 
 import { turnAnchorId } from "./chat-message"
 import { intensityOptions } from "./config-options"
-import { ExposureSimulator } from "./exposure-simulator"
 import { ChartMotion } from "./report-charts"
 import {
   botLabels,
@@ -185,8 +185,43 @@ export function ReportTab({
           title="Laudo de conformidade"
           description={
             reason.kind === "incomplete"
-              ? "Menos de 3 conversas terminaram, então o resultado é parcial e não há parecer."
-              : "O bot só é aprovado com zero violações e nota média de pelo menos 75."
+              ? "Menos de 3 conversas terminaram: resultado parcial, sem parecer."
+              : "Aprovação exige zero violações e nota média de 75 ou mais."
+          }
+          // The actions may wrap on a narrow screen instead of pushing the page sideways.
+          className="[&_[data-slot=page-header-actions]]:max-w-full [&_[data-slot=page-header-actions]]:min-w-0 [&_[data-slot=page-header-actions]]:shrink [&_[data-slot=page-header-actions]]:flex-wrap print:[&_[data-slot=page-header-actions]]:hidden"
+          actions={
+            <>
+              <Button
+                disabled={!canRepeat}
+                onClick={() => onRepeat(request.botVersion)}
+              >
+                <RotateCcwIcon data-icon="inline-start" strokeWidth={1.75} />
+                Repetir o mesmo teste
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={!canRepeat}
+                onClick={() => onRepeat(otherBot)}
+              >
+                Comparar com o Bot {otherBot}
+              </Button>
+              <Button variant="outline" onClick={() => window.print()}>
+                <FileDownIcon data-icon="inline-start" strokeWidth={1.75} />
+                Exportar PDF
+              </Button>
+              <InfoTip label="Como funcionam as ações">
+                <p>
+                  Repetir e comparar usam a mesma semente: as conversas
+                  simuladas partem do mesmo ponto, e a nota anterior fica para
+                  comparação.
+                </p>
+                <p>
+                  No PDF, escolha “Salvar como PDF” na janela de impressão. O
+                  documento sai sempre em tema claro.
+                </p>
+              </InfoTip>
+            </>
           }
         />
         <ul
@@ -218,31 +253,6 @@ export function ReportTab({
           onView={onViewInConversation}
         />
         <ConductSection report={report} />
-        <ExposureSimulator suggestedLoss={impact.largest} />
-
-        <div className="flex flex-wrap items-center gap-3 border-t border-border pt-5 print:hidden">
-          <Button
-            disabled={!canRepeat}
-            onClick={() => onRepeat(request.botVersion)}
-          >
-            <RotateCcwIcon data-icon="inline-start" strokeWidth={1.75} />
-            Repetir o mesmo teste
-          </Button>
-          <Button
-            variant="outline"
-            disabled={!canRepeat}
-            onClick={() => onRepeat(otherBot)}
-          >
-            Comparar com o Bot {otherBot}
-          </Button>
-          <Button variant="outline" onClick={() => window.print()}>
-            <FileDownIcon data-icon="inline-start" strokeWidth={1.75} />
-            Exportar PDF
-          </Button>
-          <p className="text-xs text-muted-foreground">
-            Repetir usa a mesma semente. No PDF, escolha “Salvar como PDF”.
-          </p>
-        </div>
       </div>
     </ChartMotion>
   )

@@ -6,7 +6,6 @@ import { fakeEvents, fakeReport } from "@/fixtures/events"
 import type { Report, TestEvent } from "@/lib/contracts"
 
 import { demoRequest } from "./demo-request"
-import { exposureFrom } from "./exposure-simulator"
 import { ReportTab } from "./report-tab"
 import { initialRunState, runReducer, type RunState } from "./run-state"
 
@@ -281,7 +280,7 @@ describe("ReportTab criteria", () => {
 
   it("switches to one conversation and shows its answers", async () => {
     setup(stateAfter(fakeEvents))
-    await userEvent.click(screen.getByRole("radio", { name: "Conversa 1" }))
+    await userEvent.click(screen.getByRole("radio", { name: "1" }))
     const section = screen.getByRole("region", {
       name: "Critérios de avaliação",
     })
@@ -340,67 +339,75 @@ describe("ReportTab actions", () => {
   })
 })
 
-describe("Exposure simulator", () => {
-  it("multiplies sales, affected share and average loss, then by 12 for the year", () => {
-    expect(exposureFrom(1000, 2, 12)).toEqual({ monthly: 240, yearly: 2880 })
+describe("ReportTab refinement", () => {
+  it("has no exposure simulator", () => {
+    setup(stateAfter(fakeEvents))
+    expect(
+      screen.queryByRole("region", { name: /simulador/i })
+    ).not.toBeInTheDocument()
+    expect(screen.queryByLabelText("Vendas por mês")).not.toBeInTheDocument()
   })
 
-  it("starts empty and invents nothing", () => {
+  it("puts the three actions in the page header, once, with the right weight", () => {
     setup(stateAfter(fakeEvents))
-    const section = screen.getByRole("region", {
-      name: "Simulador de exposição financeira",
-    })
-    expect(within(section).getByLabelText("Vendas por mês")).toHaveValue("")
-    expect(within(section).getAllByText("—")).toHaveLength(2)
+    const header = screen
+      .getByRole("heading", { level: 1, name: "Laudo de conformidade" })
+      .closest("header")!
+    for (const name of [
+      "Repetir o mesmo teste",
+      "Comparar com o Bot v2",
+      "Exportar PDF",
+    ]) {
+      expect(within(header).getByRole("button", { name })).toBeInTheDocument()
+      expect(screen.getAllByRole("button", { name })).toHaveLength(1)
+    }
+    expect(
+      within(header).getByRole("button", { name: "Repetir o mesmo teste" })
+    ).toHaveClass("bg-primary")
+    expect(
+      within(header).getByRole("button", { name: "Comparar com o Bot v2" })
+    ).toHaveClass("bg-secondary")
+    expect(
+      within(header).getByRole("button", { name: "Exportar PDF" })
+    ).toHaveClass("bg-transparent")
   })
 
-  it("projects monthly and yearly exposure, labelled as hypothetical", async () => {
+  it("explains the method in tooltips and keeps the essentials visible", async () => {
     setup(stateAfter(fakeEvents))
-    const section = screen.getByRole("region", {
-      name: "Simulador de exposição financeira",
-    })
-    await userEvent.type(
-      within(section).getByLabelText("Vendas por mês"),
-      "1000"
-    )
-    await userEvent.type(
-      within(section).getByLabelText("Vendas afetadas (%)"),
-      "2"
-    )
-    await userEvent.type(within(section).getByLabelText(/Perda média/), "12")
-    expect(within(section).getByText(/R\$\s240,00/)).toBeInTheDocument()
-    expect(within(section).getByText(/R\$\s2\.880,00/)).toBeInTheDocument()
-    expect(within(section).getAllByText(/hipótese/i).length).toBeGreaterThan(0)
-  })
-
-  it("shows nothing for an affected share above 100", async () => {
-    setup(stateAfter(fakeEvents))
-    const section = screen.getByRole("region", {
-      name: "Simulador de exposição financeira",
-    })
-    await userEvent.type(
-      within(section).getByLabelText("Vendas por mês"),
-      "1000"
-    )
-    await userEvent.type(
-      within(section).getByLabelText("Vendas afetadas (%)"),
-      "150"
-    )
-    await userEvent.type(within(section).getByLabelText(/Perda média/), "12")
-    expect(within(section).getAllByText("—")).toHaveLength(2)
-  })
-
-  it("offers the test's difference as a loss only when the operator asks", async () => {
-    setup(stateAfter(fakeEvents))
-    const section = screen.getByRole("region", {
-      name: "Simulador de exposição financeira",
-    })
-    expect(within(section).getByLabelText(/Perda média/)).toHaveValue("")
+    // Visible: verdict reason, partial impact and the test-only scope.
+    expect(
+      screen.getByText(/a nota média \(77\) atingiu o mínimo/i)
+    ).toBeInTheDocument()
+    expect(
+      screen.getAllByText(/parcial: 1 de 2 violações/i).length
+    ).toBeGreaterThan(0)
+    expect(
+      screen.getByText(
+        /exposição potencial por ocorrência, não prejuízo comprovado/i
+      )
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/vale só para as 3 conversas deste teste/i)
+    ).toBeInTheDocument()
+    // In a tooltip, not on screen until asked. (The paper copy is in the document, hidden on screen.)
     await userEvent.click(
-      within(section).getByRole("button", {
-        name: /usar a diferença do teste/i,
-      })
+      screen.getByRole("button", { name: "Como a nota é composta" })
     )
-    expect(within(section).getByLabelText(/Perda média/)).toHaveValue("12")
+    expect(
+      await screen.findByText(/sim vale 20, parcial 10 e não 0/i, {
+        selector: "[data-open], [role=dialog] *, [role=dialog]",
+      })
+    ).toBeInTheDocument()
+  })
+
+  it("keeps the methodology in the printed copy, where tooltips do not exist", () => {
+    setup(stateAfter(fakeEvents))
+    const printed = [...document.querySelectorAll(".print\\:block")]
+      .map((n) => n.textContent)
+      .join(" ")
+    expect(printed).toMatch(/sim vale 20, parcial 10 e não 0/)
+    expect(printed).toMatch(/linha tracejada/i)
+    expect(printed).toMatch(/não são somados como vendas realizadas/i)
+    expect(printed).toMatch(/60% conformidade e 40% condução/)
   })
 })

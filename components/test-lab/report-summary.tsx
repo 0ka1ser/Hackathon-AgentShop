@@ -11,6 +11,7 @@ import {
 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
+import { InfoTip } from "@/components/ui/info-tip"
 import type { Report } from "@/lib/contracts"
 
 import { formatBRL, formatPercent, formatScore } from "./labels"
@@ -69,6 +70,8 @@ const badgeVariant = {
   destructive: "destructive",
   warning: "warning",
 } as const
+
+const gradingNote = `O bot só é aprovado com zero violações e nota média de pelo menos ${MIN_APPROVAL_SCORE}. A nota de cada conversa é 60% conformidade e 40% condução; a nota média é a média das 3 conversas.`
 
 function reasonText(kind: VerdictReasonKind, report: Report) {
   const score = report.score === null ? "" : formatScore(report.score)
@@ -144,15 +147,24 @@ function Kpi({
   value,
   hint,
   tone,
+  info,
 }: {
   label: string
   value: string
   hint?: string
   tone?: keyof typeof tones
+  info?: { label: string; text: string }
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-1 p-4">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dt className="flex items-center gap-0.5 text-xs text-muted-foreground">
+        {label}
+        {info && (
+          <InfoTip label={info.label} className="-my-1">
+            {info.text}
+          </InfoTip>
+        )}
+      </dt>
       <dd
         className={cn(
           "text-2xl leading-8 font-semibold tracking-tight tabular-nums",
@@ -219,6 +231,15 @@ export function VerdictPanel({
           </h2>
           <p className="text-sm text-muted-foreground">
             {reasonText(kind, report)}
+            <InfoTip
+              label="Como o parecer e a nota são calculados"
+              className="ml-0.5 align-middle"
+            >
+              {gradingNote}
+            </InfoTip>
+          </p>
+          <p className="hidden text-xs text-muted-foreground print:block">
+            {gradingNote}
           </p>
         </div>
       </div>
@@ -243,12 +264,20 @@ export function VerdictPanel({
           label="Conversas sem violações"
           value={stats.percent === null ? "—" : formatPercent(stats.percent)}
           hint={`${stats.clean} de ${stats.total}, só neste teste`}
+          info={{
+            label: "O que esse percentual representa",
+            text: "Vale só para as conversas avaliadas neste teste. Não é uma taxa de conformidade comprovada em produção.",
+          }}
         />
         <Kpi
           label="Exposição financeira potencial"
           value={exposure.value}
           hint={exposure.hint}
           tone={impact.largest !== null ? "destructive" : undefined}
+          info={{
+            label: "O que é a exposição financeira potencial",
+            text: "A maior diferença potencial, em uma ocorrência, entre o valor autorizado e o prometido pelo bot. É exposição potencial, não prejuízo comprovado, e as ocorrências não são somadas.",
+          }}
         />
       </dl>
     </section>
@@ -301,7 +330,11 @@ export function ScoreComparison({
           </span>
         )}
       </p>
-      <p className="text-xs text-muted-foreground">
+      <InfoTip label="Como a comparação funciona">
+        Mesma semente: as conversas simuladas partem do mesmo ponto, então só a
+        versão do bot ou as regras podem ter mudado.
+      </InfoTip>
+      <p className="hidden text-xs text-muted-foreground print:block">
         Mesma semente: só a versão do bot ou as regras podem ter mudado.
       </p>
     </section>

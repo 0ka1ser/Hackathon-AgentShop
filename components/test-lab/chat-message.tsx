@@ -53,6 +53,7 @@ export function ViolationNote({
   return (
     <div
       role="note"
+      data-evidence
       id={violationAnchorId(violation)}
       className={cn(
         "flex scroll-mt-24 gap-2.5 rounded-md border border-l-4 p-3 text-sm",
@@ -90,6 +91,29 @@ export function ViolationNote({
   )
 }
 
+/** Three pulses of 600 ms. Keep in step with `evidence-pulse` in globals.css. */
+export const FLASH_MS = 1800
+
+/**
+ * Highlights one message and its note for a moment, then lets go. It only sets an attribute,
+ * so no layout moves. Returns a function that ends the highlight early.
+ */
+const flashTimers = new WeakMap<HTMLElement, number>()
+
+export function flashMessage(element: HTMLElement, ms = FLASH_MS) {
+  const end = () => {
+    window.clearTimeout(flashTimers.get(element))
+    flashTimers.delete(element)
+    delete element.dataset.flash
+  }
+  // Clicking again restarts the three pulses and drops the previous timer.
+  end()
+  void element.offsetWidth
+  element.dataset.flash = "true"
+  flashTimers.set(element, window.setTimeout(end, ms))
+  return end
+}
+
 /** A message with the evidence of its violations marked inside the text. */
 export function ChatMessage({
   turn,
@@ -113,7 +137,7 @@ export function ChatMessage({
       id={turnAnchorId(turn.exchange, turn.speaker)}
       // Focusable by code only: the report moves focus here when it sends the operator to a message.
       tabIndex={-1}
-      className="grid animate-in scroll-mt-24 gap-2 rounded-md outline-offset-4 duration-200 fade-in-0 slide-in-from-bottom-1 focus:outline-2 focus:outline-ring focus:outline-solid motion-reduce:animate-none lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6"
+      className="group/message grid animate-in scroll-mt-24 gap-2 outline-hidden duration-200 fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6"
     >
       <div
         className={cn(
@@ -142,12 +166,15 @@ export function ChatMessage({
             {isBot ? botName : "Cliente"}
           </span>
           <p
+            data-evidence
             aria-describedby={
               own.map((violation) => violationAnchorId(violation)).join(" ") ||
               undefined
             }
             className={cn(
               "rounded-md border px-3 py-2 text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap",
+              // A keyboard user who is sent here by the report also gets a ring.
+              "group-focus-visible/message:ring-2 group-focus-visible/message:ring-ring",
               isBot
                 ? "rounded-br-none border-primary/25 bg-primary/10"
                 : "rounded-bl-none border-border bg-muted"

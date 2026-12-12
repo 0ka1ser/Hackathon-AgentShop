@@ -12,6 +12,7 @@ import type {
   TestRequest,
 } from "@/lib/contracts"
 
+import { flashMessage } from "./chat-message"
 import { ConversationTab } from "./conversation-tab"
 import { demoRequest } from "./demo-request"
 import { createSampleSource, type TestEventSource } from "./event-source"
@@ -59,13 +60,18 @@ export function TestLab({
     if (tab !== "conversation" || !pendingFocus.current) return
     const id = pendingFocus.current
     pendingFocus.current = null
+    let endFlash: (() => void) | undefined
     const frame = requestAnimationFrame(() => {
       const message = document.getElementById(id)
       if (!message) return
       message.scrollIntoView?.({ block: "center" })
       message.focus({ preventScroll: true })
+      endFlash = flashMessage(message)
     })
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(frame)
+      endFlash?.()
+    }
   }, [tab])
 
   function viewInConversation(anchorId: string) {
