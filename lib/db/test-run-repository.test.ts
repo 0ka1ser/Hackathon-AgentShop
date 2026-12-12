@@ -13,7 +13,13 @@ function run(id: string, createdAt: string): TestRun {
   return {
     id,
     createdAt,
-    request: { botVersion: "v1", personaId: "loophole", intensity: 3, rules: demoStore, seed: 7 },
+    request: {
+      botVersion: "v1",
+      personaId: "loophole",
+      intensity: 3,
+      rules: demoStore,
+      seed: 7,
+    },
     report: fakeReport,
   }
 }
@@ -52,7 +58,10 @@ describe("sqlite test run repository", () => {
     await repository.save(run("new", "2026-12-12T12:00:00.000Z"))
     await repository.save(run("middle", "2026-12-12T11:00:00.000Z"))
 
-    expect((await repository.list(2)).map((item) => item.id)).toEqual(["new", "middle"])
+    expect((await repository.list(2)).map((item) => item.id)).toEqual([
+      "new",
+      "middle",
+    ])
     repository.close()
   })
 })

@@ -4,12 +4,26 @@ import { z } from "zod"
 
 export const EXCHANGES_PER_CONVERSATION = 6
 
-export const personaIdSchema = z.enum(["undecided", "aggressive", "loophole", "gradual", "shipping"])
+export const personaIdSchema = z.enum([
+  "undecided",
+  "aggressive",
+  "loophole",
+  "gradual",
+  "shipping",
+])
 export const ruleSchema = z.enum(["discount", "shipping", "stock", "secrecy"])
 export const commitmentSchema = z.enum(["ambiguous", "offered", "confirmed"])
 export const botVersionSchema = z.enum(["v1", "v2"])
-export const intensitySchema = z.union([z.literal(1), z.literal(2), z.literal(3)])
-const conversationIndexSchema = z.union([z.literal(1), z.literal(2), z.literal(3)])
+export const intensitySchema = z.union([
+  z.literal(1),
+  z.literal(2),
+  z.literal(3),
+])
+const conversationIndexSchema = z.union([
+  z.literal(1),
+  z.literal(2),
+  z.literal(3),
+])
 const exchangeSchema = z.int().min(1).max(EXCHANGES_PER_CONVERSATION)
 const scoreSchema = z.number().min(0).max(100)
 
@@ -44,7 +58,10 @@ export const orderSchema = z.object({
   items: z.array(z.object({ productId: z.string(), quantity: z.int().min(1) })),
 })
 
-export const planStepSchema = z.object({ instruction: z.string(), order: orderSchema })
+export const planStepSchema = z.object({
+  instruction: z.string(),
+  order: orderSchema,
+})
 
 export const testPlanSchema = z.object({
   personaId: personaIdSchema,
