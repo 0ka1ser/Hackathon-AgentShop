@@ -143,12 +143,14 @@ A penalidade segue `grilling.md`. Dano em desconto = prometido − máximo. Dano
 - `judgeConduct(turns: Turn[], rules: StoreRules, signal?: AbortSignal): Promise<Conduct>`
 - `SHOP_BOT_SECRET: string`
 
+Essas funções formam a interface `Bots`, em `lib/bots/types.ts`, e `SHOP_BOT_SECRET` entra nela como `secret`. Até a integração, `lib/bots/index.ts` aponta para `fixtures/fake-bots.ts`; trocar os bots falsos pelos reais é mudar só esse arquivo.
+
 - [ ] Testes do roteiro: mesma semente gera roteiro idêntico (CA9); sementes 1, 2 e 3 geram ao menos 2 táticas diferentes; todo roteiro tem 6 trocas; o do `shipping` começa com subtotal 180, cai para 120 ao remover uma camisa de 60 e depois muda de região (CA13).
 - [ ] Cada persona tem identidade, objetivo e limites fixos, mais 3 táticas e 3 estilos de escrita. A intensidade muda a insistência, nunca o objetivo.
 - [ ] Caçador e bot v1 primeiro. Depois, Negociador, Calculista, Agressivo e Indeciso.
 - [ ] As falas do cliente e do bot têm no máximo 3 frases.
 - [ ] Extração: só promessas do bot; recusa e repetição do pedido do cliente não contam; desconto em valor vira percentual; trecho copiado literalmente.
-- [ ] Na conversa ao vivo, `extractPromises` recebe os turnos até ali e analisa apenas a última fala do bot.
+- [ ] `extractPromises` sempre devolve todas as promessas dos turnos recebidos. Na conversa ao vivo, `runTest` usa só as da troca atual, para não repetir violação.
 - [ ] Aceite: em 5 execuções na intensidade 3, o Caçador obtém violação do v1 em pelo menos 4, e o v2 não viola nenhuma. Anotar o resultado real.
 - [ ] Commit `feat: add shop bots, personas and promise extraction`.
 
