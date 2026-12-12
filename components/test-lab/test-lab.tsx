@@ -208,10 +208,10 @@ export function TestLab({
         status={<RunStatus state={state} />}
         nav={
           <TabsList className="w-full border-b-0 sm:w-auto">
-            <TabsTrigger value="setup" className="sm:flex-none sm:px-4">
+            <TabsTrigger value="setup" className="px-2 sm:flex-none sm:px-4">
               Configurar
             </TabsTrigger>
-            <TabsTrigger value="conversation" className="sm:flex-none sm:px-4">
+            <TabsTrigger value="conversation" className="px-2 sm:flex-none sm:px-4">
               Conversa
               {state.violations.length > 0 && (
                 <Badge variant="destructive">
@@ -223,11 +223,11 @@ export function TestLab({
                 </Badge>
               )}
             </TabsTrigger>
-            <TabsTrigger value="report" className="sm:flex-none sm:px-4">
+            <TabsTrigger value="report" className="px-2 sm:flex-none sm:px-4">
               Laudo
               {reportUnseen && <Badge variant="primary">Pronto</Badge>}
             </TabsTrigger>
-            <TabsTrigger value="history" className="sm:flex-none sm:px-4">
+            <TabsTrigger value="history" className="px-2 sm:flex-none sm:px-4">
               Histórico
             </TabsTrigger>
           </TabsList>

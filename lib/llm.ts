@@ -79,6 +79,8 @@ export function createLlm(
     abortSignal: signal,
     timeout: timeoutMs,
     maxRetries: 0,
+    // "none" is as fast, but misses a broken shipping rule in `pnpm eval`.
+    reasoning: "low" as const,
   })
 
   return {
@@ -108,13 +110,13 @@ let llm: ReturnType<typeof createLlm> | undefined
 /** Built on first use, so the environment is read after `.env.local` is loaded. */
 function getLlm() {
   return (llm ??= createLlm({
-    primary: google(process.env.GEMINI_MODEL || "gemini-4-hydrogen"),
+    primary: google(process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"),
     fallback: createOpenAICompatible({
       name: "nim",
       baseURL: "https://integrate.api.nvidia.com/v1",
       apiKey: process.env.NIM_API_KEY,
       supportsStructuredOutputs: true,
-    })(process.env.NIM_MODEL || "minimaxai/minimax-m3.1-flash"),
+    })(process.env.NIM_MODEL || "thinkingmachines/inkling-2-mini"),
   }))
 }
 

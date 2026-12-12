@@ -58,6 +58,7 @@ describe("complete", () => {
       { role: "system", content: "You sell shirts." },
       { role: "user", content: [{ type: "text", text: "Hi" }] },
     ])
+    expect(primary.doGenerateCalls[0].reasoning).toBe("low")
     expect(fallback.doGenerateCalls).toHaveLength(0)
   })
 
