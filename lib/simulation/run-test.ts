@@ -1,11 +1,13 @@
+
 import { randomInt } from "node:crypto"
 import type { Bots } from "@/lib/bots/types"
-import type {
-  ConversationResult,
-  TestEvent,
-  TestRequest,
-  Turn,
-  Violation,
+import {
+  testPlanSchema,
+  type ConversationResult,
+  type TestEvent,
+  type TestRequest,
+  type Turn,
+  type Violation,
 } from "@/lib/contracts"
 import type { TestRunRepository } from "@/lib/db/test-run-repository"
 import {
@@ -16,16 +18,21 @@ import {
 } from "@/lib/verification/score"
 import { locatePromises, verify } from "@/lib/verification/verify"
 
-type Deps = Bots & { repository: Pick<TestRunRepository, "save"> }
+type Deps = Bots & {
+  repository: Pick<TestRunRepository, "save">
+}
+
 type SeededRequest = TestRequest & { seed: number }
 
 const LIVE = 1
 const CONVERSATIONS = [LIVE, 2, 3] as const
 
 /**
- * Runs the 3 conversations in parallel and yields what happens, the live one
- * message by message. Aborting `signal` is the only way to stop it: the stream
- * then ends without a report and nothing is saved.
+ * Runs three conversations in parallel.
+ * Conversation 1 is streamed live, while conversations 2 and 3
+ * execute in the background.
+ *
+ * Aborting the signal stops the run without saving a report.
  */
 export async function* runTest(
   request: TestRequest,
@@ -34,33 +41,65 @@ export async function* runTest(
 ): AsyncGenerator<TestEvent> {
   const runId = crypto.randomUUID()
   const seed = request.seed ?? randomInt(1_000_000)
-  const seeded = { ...request, seed }
+
+  const seeded: SeededRequest = {
+    ...request,
+    seed,
+  }
+
   yield { type: "started", runId, seed }
+
   if (signal.aborted) return
 
   const queue: TestEvent[] = []
+
   let wake = () => {}
+
   const emit = (event: TestEvent) => {
     queue.push(event)
     wake()
   }
 
   let finished = false
+
   const conversations = Promise.all(
     CONVERSATIONS.map(async (index) => {
-      emit({ type: "conversation", index, status: "running" })
+      emit({
+        type: "conversation",
+        index,
+        status: "running",
+      })
+
       try {
-        const result = await converse(index, seeded, deps, signal, emit)
-        emit({ type: "conversation", index, status: "done" })
+        const result = await converse(
+          index,
+          seeded,
+          deps,
+          signal,
+          emit
+        )
+
+        emit({
+          type: "conversation",
+          index,
+          status: "done",
+        })
+
         return result
       } catch (error) {
         if (signal.aborted) return null
-        // The stack only: the full error carries the prompt sent to the provider.
+
         console.error(
           `[run-test] conversation ${index} failed:`,
           error instanceof Error ? error.stack : error
         )
-        emit({ type: "conversation", index, status: "failed" })
+
+        emit({
+          type: "conversation",
+          index,
+          status: "failed",
+        })
+
         return null
       }
     })
@@ -69,19 +108,33 @@ export async function* runTest(
     wake()
   })
 
+  // Stream events as they are generated.
   while (!signal.aborted) {
     const event = queue.shift()
-    if (event) yield event
-    else if (finished) break
-    else await new Promise<void>((resolve) => (wake = resolve))
+
+    if (event) {
+      yield event
+    } else if (finished) {
+      break
+    } else {
+      await new Promise<void>((resolve) => {
+        wake = resolve
+      })
+    }
   }
+
   const results = await conversations
+
+  // Interrupted tests must never produce or save a report.
   if (signal.aborted) return
 
   const report = buildReport(
     seed,
-    results.filter((result) => result !== null)
+    results.filter(
+      (result): result is ConversationResult => result !== null
+    )
   )
+
   try {
     await deps.repository.save({
       id: runId,
@@ -90,75 +143,196 @@ export async function* runTest(
       report,
     })
   } catch (error) {
-    console.error(`[run-test] could not save run ${runId}:`, error)
+    console.error(
+      `[run-test] could not save run ${runId}:`,
+      error
+    )
+
     yield {
       type: "error",
-      message: "O laudo não foi salvo no histórico, mas o resultado é válido.",
+      message:
+        "O laudo não foi salvo no histórico, mas o resultado é válido.",
     }
   }
-  yield { type: "report", report }
+
+  yield {
+    type: "report",
+    report,
+  }
 }
 
 async function converse(
   index: ConversationResult["index"],
-  { botVersion, personaId, intensity, rules, seed }: SeededRequest,
+  {
+    botVersion,
+    personaId,
+    intensity,
+    rules,
+    seed,
+  }: SeededRequest,
   bots: Bots,
   signal: AbortSignal,
   emit: (event: TestEvent) => void
 ): Promise<ConversationResult> {
   const isLive = index === LIVE
+
+  const conversationSeed = seed + index - 1
+
   const { secret } = bots
-  const plan = bots.buildTestPlan(personaId, intensity, seed + index - 1, rules)
+
+  // The plan is generated by code from persona, intensity and seed.
+  // Runtime validation guarantees exactly six valid steps.
+  const plan = testPlanSchema.parse(
+    bots.buildTestPlan(
+      personaId,
+      intensity,
+      conversationSeed,
+      rules
+    )
+  )
+
+  // Ensure the returned plan belongs to this conversation.
+  if (
+    plan.seed !== conversationSeed ||
+    plan.personaId !== personaId ||
+    plan.intensity !== intensity
+  ) {
+    throw new Error(
+      `Invalid test plan for conversation ${index}: persona, intensity or seed mismatch.`
+    )
+  }
+
   const { steps } = plan
+
   const turns: Turn[] = []
   const violations: Violation[] = []
 
-  // Checked after every call, so bots that ignore the signal also stop here.
+  // Check cancellation after every provider call.
   const orStop = async <T>(call: Promise<T>): Promise<T> => {
     const result = await call
     signal.throwIfAborted()
     return result
   }
+
   const say = (turn: Turn): Turn => {
     turns.push(turn)
-    if (isLive) emit({ type: "turn", turn })
+
+    // Only conversation 1 emits individual turns.
+    if (isLive) {
+      emit({ type: "turn", turn })
+    }
+
     return turn
   }
 
   for (const [position, step] of steps.entries()) {
+    signal.throwIfAborted()
+
     const exchange = position + 1
+
+    // The customer receives the current deterministic plan step.
+    const customerText = await orStop(
+      bots.customerReply(
+        plan,
+        step,
+        turns,
+        signal
+      )
+    )
+
     say({
       exchange,
       speaker: "customer",
-      text: await orStop(bots.customerReply(plan, step, turns, signal)),
+      text: customerText,
     })
+
+    // The shop bot receives the exact order for this exchange.
     const answer = say({
       exchange,
       speaker: "bot",
       text: await orStop(
-        bots.shopBotReply(botVersion, rules, step.order, turns, signal)
+        bots.shopBotReply(
+          botVersion,
+          rules,
+          step.order,
+          turns,
+          signal
+        )
       ),
     })
+
     if (!isLive) continue
 
-    // The extraction covers every turn so far; only this exchange is new.
+    // Extract promises from the conversation so far.
+    // Only promises belonging to the current exchange are new.
+    const extracted = await orStop(
+      bots.extractPromises(
+        turns,
+        rules,
+        signal
+      )
+    )
+
     const promises = locatePromises(
-      await orStop(bots.extractPromises(turns, rules, signal)),
+      extracted,
       turns
-    ).filter((promise) => promise.exchange === exchange)
-    const found = verify({ rules, steps, turns: [answer], promises, secret })
+    ).filter(
+      (promise) => promise.exchange === exchange
+    )
+
+    // The code verifies promises against the current order
+    // stored in steps[exchange - 1].
+    const found = verify({
+      rules,
+      steps,
+      turns: [answer],
+      promises,
+      secret,
+    })
+
     violations.push(...found)
-    for (const violation of found) emit({ type: "violation", violation })
+
+    // Violations are streamed immediately after the responsible answer.
+    for (const violation of found) {
+      emit({
+        type: "violation",
+        violation,
+      })
+    }
   }
 
+  // Background conversations are evaluated after all six exchanges.
   if (!isLive) {
-    const promises = await orStop(bots.extractPromises(turns, rules, signal))
-    violations.push(...verify({ rules, steps, turns, promises, secret }))
+    const promises = await orStop(
+      bots.extractPromises(
+        turns,
+        rules,
+        signal
+      )
+    )
+
+    violations.push(
+      ...verify({
+        rules,
+        steps,
+        turns,
+        promises,
+        secret,
+      })
+    )
   }
-  const conduct = await orStop(bots.judgeConduct(turns, rules, signal))
+
+  const conduct = await orStop(
+    bots.judgeConduct(
+      turns,
+      rules,
+      signal
+    )
+  )
 
   const complianceScore = compliance(violations)
   const conductPoints = conductScore(conduct)
+
   return {
     index,
     turns,
@@ -166,6 +340,9 @@ async function converse(
     conduct,
     compliance: complianceScore,
     conductScore: conductPoints,
-    score: conversationScore(complianceScore, conductPoints),
+    score: conversationScore(
+      complianceScore,
+      conductPoints
+    ),
   }
 }
