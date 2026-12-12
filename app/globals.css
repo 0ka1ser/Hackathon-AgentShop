@@ -197,35 +197,40 @@
   }
 }
 
-/* "Ver na conversa": the message and its note pulse in violet three times, then go back.
-   Only the background layer changes, so nothing moves. 3 x 600 ms = FLASH_MS. */
-@keyframes evidence-pulse {
+/* "Ver na conversa": a soft violet light fades in and out behind the message row, three times.
+   It lives on a pseudo-element behind the content, so the bubble and the note are untouched
+   and nothing moves. 3 x 1500 ms = FLASH_MS. */
+@keyframes evidence-glow {
   0%,
   100% {
-    background-image: linear-gradient(
-      color-mix(in oklab, var(--primary) 0%, transparent),
-      color-mix(in oklab, var(--primary) 0%, transparent)
-    );
+    opacity: 0;
   }
   50% {
-    background-image: linear-gradient(
-      color-mix(in oklab, var(--primary) 32%, transparent),
-      color-mix(in oklab, var(--primary) 32%, transparent)
-    );
+    opacity: 1;
   }
 }
 
-[data-flash="true"] [data-evidence] {
-  animation: evidence-pulse 600ms ease-in-out 3;
+[data-flash="true"]::before {
+  content: "";
+  position: absolute;
+  inset: -0.5rem -0.75rem;
+  z-index: -1;
+  border-radius: 0.75rem;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in oklab, var(--primary) 26%, transparent),
+    color-mix(in oklab, var(--primary) 10%, transparent) 70%,
+    transparent
+  );
+  opacity: 0;
+  animation: evidence-glow 1500ms ease-in-out 3;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* A steady highlight for the same 1.8 s instead of the pulses. */
-  [data-flash="true"] [data-evidence] {
+  /* A steady light for the same 4.5 s instead of the pulses. */
+  [data-flash="true"]::before {
     animation: none;
-    background-image: linear-gradient(
-      color-mix(in oklab, var(--primary) 24%, transparent),
-      color-mix(in oklab, var(--primary) 24%, transparent)
-    );
+    opacity: 1;
   }
 }

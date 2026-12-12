@@ -159,7 +159,7 @@ describe("TestLab report", () => {
     ).toBeInTheDocument()
   })
 
-  it("highlights the message and its note for three pulses (1.8 s), then lets go", async () => {
+  it("highlights the message and its note for three slow pulses (4.5 s), then lets go", async () => {
     render(<TestLab source={createSampleSource({ delayMs: 0 })} />)
     await openReport()
     await userEvent.click(
@@ -174,12 +174,12 @@ describe("TestLab report", () => {
     expect(within(message).getByRole("note")).toBeInTheDocument()
   })
 
-  it("ends the highlight after 1.8 seconds, without touching the layout", () => {
+  it("ends the highlight after 4.5 seconds, without touching the layout", () => {
     vi.useFakeTimers()
     const message = document.createElement("li")
     flashMessage(message)
     expect(message).toHaveAttribute("data-flash", "true")
-    vi.advanceTimersByTime(1700)
+    vi.advanceTimersByTime(4400)
     expect(message).toHaveAttribute("data-flash", "true")
     vi.advanceTimersByTime(200)
     expect(message).not.toHaveAttribute("data-flash")
@@ -189,12 +189,12 @@ describe("TestLab report", () => {
     vi.useFakeTimers()
     const message = document.createElement("li")
     flashMessage(message)
-    vi.advanceTimersByTime(1000)
+    vi.advanceTimersByTime(3000)
     flashMessage(message)
-    vi.advanceTimersByTime(1000)
+    vi.advanceTimersByTime(3000)
     // The first timer would have ended it by now. The second run is still going.
     expect(message).toHaveAttribute("data-flash", "true")
-    vi.advanceTimersByTime(900)
+    vi.advanceTimersByTime(1600)
     expect(message).not.toHaveAttribute("data-flash")
   })
 })

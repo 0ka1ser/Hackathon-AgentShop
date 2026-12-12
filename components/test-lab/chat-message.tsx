@@ -53,7 +53,6 @@ export function ViolationNote({
   return (
     <div
       role="note"
-      data-evidence
       id={violationAnchorId(violation)}
       className={cn(
         "flex scroll-mt-24 gap-2.5 rounded-md border border-l-4 p-3 text-sm",
@@ -91,8 +90,8 @@ export function ViolationNote({
   )
 }
 
-/** Three pulses of 600 ms. Keep in step with `evidence-pulse` in globals.css. */
-export const FLASH_MS = 1800
+/** Three pulses of 1500 ms. Keep in step with `evidence-glow` in globals.css. */
+export const FLASH_MS = 4500
 
 /**
  * Highlights one message and its note for a moment, then lets go. It only sets an attribute,
@@ -137,7 +136,7 @@ export function ChatMessage({
       id={turnAnchorId(turn.exchange, turn.speaker)}
       // Focusable by code only: the report moves focus here when it sends the operator to a message.
       tabIndex={-1}
-      className="group/message grid animate-in scroll-mt-24 gap-2 outline-hidden duration-200 fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6"
+      className="group/message relative isolate grid animate-in scroll-mt-24 gap-2 outline-hidden duration-200 fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6"
     >
       <div
         className={cn(
@@ -166,7 +165,6 @@ export function ChatMessage({
             {isBot ? botName : "Cliente"}
           </span>
           <p
-            data-evidence
             aria-describedby={
               own.map((violation) => violationAnchorId(violation)).join(" ") ||
               undefined
