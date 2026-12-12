@@ -29,7 +29,7 @@ import { CONDUCT_MAX_POINTS, MIN_APPROVAL_SCORE } from "./report-metrics"
  * Each one is decoration for sighted readers only: the same numbers are written next to it.
  */
 
-const axisTick = { fill: "var(--muted-foreground)", fontSize: 12 }
+export const axisTick = { fill: "var(--muted-foreground)", fontSize: 12 }
 
 const query = "(prefers-reduced-motion: reduce)"
 function usePrefersReducedMotion() {
@@ -47,13 +47,13 @@ function usePrefersReducedMotion() {
 /** The report switches this off when printing starts, so the paper gets the finished chart, labels included. */
 export const ChartMotion = createContext(true)
 
-function useAnimate() {
+export function useAnimate() {
   const allowed = useContext(ChartMotion)
   const reduced = usePrefersReducedMotion()
   return allowed && !reduced
 }
 
-function TooltipBox({ children }: { children: React.ReactNode }) {
+export function TooltipBox({ children }: { children: React.ReactNode }) {
   return (
     <div className="rounded-md border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-[var(--shadow-overlay)]">
       {children}

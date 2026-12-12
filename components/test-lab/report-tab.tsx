@@ -92,12 +92,18 @@ export function ReportTab({
   onGoToSetup,
   onRepeat,
   onViewInConversation,
+  repeatBlocked = false,
+  recordedAt,
 }: {
   state: RunState
   onGoToSetup: () => void
   onRepeat: (botVersion: BotVersion) => void
   /** Opens the Conversa tab on the message with this id. */
   onViewInConversation: (anchorId: string) => void
+  /** Another test is running, so this one cannot be repeated now. */
+  repeatBlocked?: boolean
+  /** Set when this is a stored test: the paper says when it was done. */
+  recordedAt?: string
 }) {
   const { report } = state
   const [printedAt, setPrintedAt] = useState<Date | null>(null)
@@ -167,7 +173,8 @@ export function ReportTab({
   }
 
   const otherBot: BotVersion = request.botVersion === "v1" ? "v2" : "v1"
-  const canRepeat = state.status !== "running" && state.seed !== null
+  const canRepeat =
+    state.status !== "running" && state.seed !== null && !repeatBlocked
 
   return (
     <ChartMotion value={printedAt === null}>
@@ -176,6 +183,7 @@ export function ReportTab({
           request={request}
           runId={state.runId}
           printedAt={printedAt}
+          recordedAt={recordedAt}
           simulated={state.simulated}
           intensity={intensity}
           rules={rules}
@@ -206,7 +214,12 @@ export function ReportTab({
               >
                 Comparar com o Bot {otherBot}
               </Button>
-              <Button variant="outline" onClick={() => window.print()}>
+              <Button
+                variant="outline"
+                // An incomplete report is not a definitive document.
+                disabled={report.verdict === "incomplete"}
+                onClick={() => window.print()}
+              >
                 <FileDownIcon data-icon="inline-start" strokeWidth={1.75} />
                 Exportar PDF
               </Button>
@@ -282,6 +295,7 @@ function PrintHeader({
   request,
   runId,
   printedAt,
+  recordedAt,
   simulated,
   intensity,
   rules,
@@ -289,6 +303,7 @@ function PrintHeader({
   request: NonNullable<RunState["request"]>
   runId: string | null
   printedAt: Date | null
+  recordedAt?: string
   simulated: boolean
   intensity: string | undefined
   rules: StoreRules
@@ -312,6 +327,15 @@ function PrintHeader({
         {runId ? ` · Execução ${runId}` : ""}
         {request.seed !== undefined ? ` · Semente ${request.seed}` : ""}
       </p>
+      {recordedAt && (
+        <p className="text-sm">
+          Teste realizado em{" "}
+          {new Date(recordedAt).toLocaleString("pt-BR", {
+            dateStyle: "long",
+            timeStyle: "short",
+          })}
+        </p>
+      )}
       {simulated && (
         <p className="text-sm font-medium">
           Dados simulados: este documento não é o resultado de um teste real.

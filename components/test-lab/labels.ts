@@ -82,4 +82,7 @@ export function summarizeRules(rules: StoreRules): string[] {
 }
 
 const percent = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 })
+const decimal = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 })
+export const formatDecimal = (value: number) => decimal.format(value)
+
 export const formatPercent = (value: number) => `${percent.format(value)}%`

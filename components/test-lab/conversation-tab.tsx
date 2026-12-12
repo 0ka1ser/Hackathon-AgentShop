@@ -49,12 +49,15 @@ export function ConversationTab({
   onOpenReport,
   onRetry,
   onStop,
+  readOnly = false,
 }: {
   state: RunState
   onGoToSetup: () => void
   onOpenReport: () => void
   onRetry: () => void
   onStop: () => void
+  /** A stored test: there is nothing to stop, retry or follow. */
+  readOnly?: boolean
 }) {
   const { boxRef, endRef, behind, jumpToLatest } = useFollowLatest(
     state.turns.length + state.violations.length
@@ -101,7 +104,11 @@ export function ConversationTab({
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Conversa"
-        description={descriptions[state.status]}
+        description={
+          readOnly && state.status === "done"
+            ? "Conversa registrada deste teste. As outras duas conversas contam só no laudo."
+            : descriptions[state.status]
+        }
         actions={
           state.status === "running" ? (
             <Button variant="outline" onClick={onStop}>
@@ -125,9 +132,11 @@ export function ConversationTab({
           className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm"
         >
           <p className="text-destructive">{state.error}</p>
-          <Button variant="outline" size="sm" onClick={onRetry}>
-            Tentar de novo
-          </Button>
+          {!readOnly && (
+            <Button variant="outline" size="sm" onClick={onRetry}>
+              Tentar de novo
+            </Button>
+          )}
         </div>
       )}
 

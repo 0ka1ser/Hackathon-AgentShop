@@ -12,3 +12,8 @@ if (typeof globalThis.ResizeObserver === "undefined") {
     disconnect() {}
   }
 }
+
+// Tests share one jsdom window. The history lives in localStorage, so each test starts empty.
+afterEach(() => {
+  if (typeof window !== "undefined") window.localStorage?.clear()
+})

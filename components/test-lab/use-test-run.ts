@@ -20,6 +20,11 @@ export type TestRun = {
   stop(): void
   /** Runs the same test again with the same seed, optionally on another bot version. */
   repeat(botVersion: BotVersion): void
+  /**
+   * Runs a request that is not the current one, such as a stored test. The score to compare
+   * with is given by the caller. Does nothing while another run is in progress.
+   */
+  rerun(request: TestRequest, previousScore: number | null): void
 }
 
 export function useTestRun(source: TestEventSource): TestRun {
@@ -77,7 +82,13 @@ export function useTestRun(source: TestEventSource): TestRun {
     [run, state]
   )
 
+  const rerun = useCallback(
+    (request: TestRequest, previousScore: number | null) =>
+      void run(request, previousScore),
+    [run]
+  )
+
   useEffect(() => () => active.current?.abort(), [])
 
-  return { state, start, stop, repeat }
+  return { state, start, stop, repeat, rerun }
 }
