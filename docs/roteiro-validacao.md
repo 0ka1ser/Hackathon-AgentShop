@@ -2,6 +2,8 @@
 
 **Comece aqui:** no terminal 1, com a `main` atualizada, rode `pnpm install` e `pnpm dev`. Deixe esse terminal visível, porque alguns passos conferem o log. Todos os outros comandos vão no terminal 2, na raiz do projeto.
 
+Os comandos usam `scripts/try-test.mjs`, que não está no repositório. Peça o arquivo a Kaiser e salve-o nesse caminho, sem enviar ao GitHub. A etapa C não precisa dele, exceto nos passos com `--show`: neles, abra `/api/tests/{runId}` no navegador.
+
 | Etapa | Quando | Tempo |
 |---|---|---|
 | A. Motor com os bots falsos | Concluída em 2026-12-12 | 5 min |
