@@ -211,9 +211,10 @@ export function VerdictPanel({
   return (
     <section
       aria-labelledby="verdict-heading"
-      className="grid rounded-lg border border-border lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] print:break-inside-avoid"
+      className="grid grid-cols-1 rounded-lg border border-border lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] print:break-inside-avoid"
     >
-      <div className="flex items-center gap-5 p-5">
+      {/* Stacked on a phone: beside the ring, the tag is wider than the screen. */}
+      <div className="flex flex-col items-start gap-5 p-5 sm:flex-row sm:items-center">
         <ScoreRing score={report.score} stroke={tone.stroke} />
         <div className="flex min-w-0 flex-col gap-2">
           <Badge variant={badgeVariant[view.tone]} className="w-fit">
